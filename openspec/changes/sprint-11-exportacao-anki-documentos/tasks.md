@@ -68,9 +68,9 @@
 
 ## 9. Cache de áudio por texto (`document-generator`) — PLANEJADO, adiado dentro da sprint
 
-> Não iniciar antes da decisão 9.1 (Open Question 4 em `design.md`): sem política de retenção definida com o usuário, o cache cresceria sem limite. Quando iniciar, seguir TDD.
+> Política de retenção decidida (9.1) — grupo pausado por decisão explícita do usuário (2026-09-29): aprofundamento feito com o `backend-mentor`, mas a implementação (9.2+) só começa com um novo sinal verde. Quando iniciar, seguir TDD.
 
-- [ ] 9.1 **Decidir com o usuário a política de retenção** do cache (dias sem uso e/ou teto de tamanho) — sem default implícito
+- [x] 9.1 **Decidir com o usuário a política de retenção** do cache — **decidido em 2026-09-29: TTL de 30 dias sem uso + teto de 1 GB (LRU)**, ver D11 em `design.md`
 - [ ] 9.2 Cache persistente de áudio, fora dos diretórios de trabalho por requisição: chave `sha256(texto + idioma + tld + AUDIO_FORMAT_VERSION)`; hit devolve os mesmos bytes; miss chama o gTTS, grava em arquivo temporário e faz `rename` atômico (D11)
 - [ ] 9.3 Retenção conforme a 9.1: remoção do que expirou/excedeu o teto, sem apagar arquivo em uso por uma exportação em andamento
 - [ ] 9.4 Testes (TDD): hit não chama o gTTS; duas exportações do mesmo texto produzem bytes idênticos; falha do gTTS ou escrita concorrente não deixam arquivo parcial no cache; chave muda com idioma/versão; retenção remove o expirado e preserva o recente
