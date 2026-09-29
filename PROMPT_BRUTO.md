@@ -221,6 +221,22 @@ criaremos fluxo de deploy baseado em tags via github actions.
   de refinamento: SSE puro ou WebSocket, como o frontend consome o
   streaming.
   - Criar modo noturno no front.
+- Usar IA (modelo com visão) pra extrair material de estudo (deck + cards)
+  a partir de um PDF ou imagem enviado pelo usuário — ex.: foto de anotação
+  manuscrita, slide, página de livro/apostila digitalizada. Mesma família
+  de ideia das já registradas acima (planilha em lote, link de vídeo):
+  fonte externa entra, a IA extrai/estrutura o conteúdo, o usuário confirma
+  antes de o deck/cards serem criados de fato (nunca criação implícita sem
+  revisão, mesmo princípio da ideia da planilha). Ainda precisa de
+  refinamento: PDF nativo (texto extraível) vs. PDF escaneado/imagem (exige
+  OCR ou modelo com visão direto); qual modelo/provedor (o mesmo LLM do
+  agente de IA da Sprint 13, ou um passo separado); onde esse fluxo mora
+  (endpoint novo no Django, ou responsabilidade do microsserviço de IA);
+  limite de tamanho/páginas do arquivo enviado; formato do preview de
+  confirmação (usuário edita os cards extraídos antes de salvar?); custo
+  por chamada (parecido com o guardrail de custo de LLM já registrado
+  acima); superfície de upload de arquivo como vetor de ataque (tipo de
+  arquivo aceito, tamanho máximo, scanning).
 
 # TAREFA
 
