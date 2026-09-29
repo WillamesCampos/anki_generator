@@ -34,9 +34,7 @@ Liga o `document-generator` ao Django de ponta a ponta. A change foi revisada co
 - Indisponibilidade simulada de verdade (`document-generator` parado): 3 exportações falharam em ~5,5 s (2 tentativas + backoff), o breaker abriu, a 4ª falhou em 0,1 s sem tocar na rede, continuou aberto com o serviço já no ar e, passados 120 s, a chamada de teste passou e o breaker fechou (critério de aceite 9).
 - Importador oficial do Anki (pacote `anki` 26.9.3, o mesmo backend do programa) numa coleção temporária: a v1 importou 5 notas novas; a v2 do mesmo deck importou 1 nova + 5 atualizadas, 0 duplicadas, com 1 só deck e 1 só note type próprio — reimportar atualiza em vez de duplicar. O `.apkg` do pipeline com o S3 real também importa sem erros.
 - Medição: 100 cards com gTTS real levam 81 s (texto médio) a 114 s (100 caracteres) — base do timeout de 300 s.
-
-### Pendente de validação manual (fora do código)
-- Abrir o `.apkg` no Anki real e reimportar uma versão editada (critério de aceite 7; tarefas 7.1 e 7.2). Arquivos prontos em `~/Downloads/anki-generator-teste/` (`v1`/`v2` do mesmo deck e um gerado pelo pipeline completo com o S3 real).
+- **Critério de aceite 7 fechado**: usuário instalou o Anki desktop real (Linux Mint 21.3) e confirmou visualmente, em 2026-09-29, que reimportar o deck editado atualiza (não duplica) e que o card exibe a descrição correta em cada lado após a correção do template.
 
 ### Planejado dentro da sprint, ainda não iniciado
 - **Cache de áudio por texto no `document-generator`** (D11, grupo 9 do `tasks.md`): o gTTS devolve bytes diferentes a cada chamada para o mesmo texto, então cada reimportação no Anki deixa cópias órfãs da mídia (as notas atualizam normalmente; medido com o importador oficial do Anki) e toda exportação de deck editado regenera o áudio de todos os cards (81–114 s por 100). Depende de decidir com o usuário a política de retenção do cache.
