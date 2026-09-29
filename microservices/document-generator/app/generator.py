@@ -42,10 +42,16 @@ CARD_MODEL_FIELDS = [
 CARD_MODEL_TEMPLATE = [
     {
         "name": "Card 1",
-        "qfmt": "{{Front}}<br>{{Audio}}",
+        # Bug real encontrado testando a Sprint 11 no Anki desktop: as duas
+        # descrições apareciam só no verso, revelando a resposta antes da
+        # hora — FrontDescription pertence à frente do card, BackDescription
+        # ao verso, cada uma no seu lado.
+        "qfmt": """
+            {{Front}}<br>{{Audio}}<br><br>
+            <b>Descrição da frente:</b> {{FrontDescription}}
+        """,
         "afmt": """
             <b>Verso:</b> {{Back}}<br><br>
-            <b>Descrição da frente:</b> {{FrontDescription}}<br>
             <b>Descrição do verso:</b> {{BackDescription}}<br><br>
             <b>Observações:</b> {{Notes}}
         """,

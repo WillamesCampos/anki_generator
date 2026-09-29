@@ -26,6 +26,7 @@ Liga o `document-generator` ao Django de ponta a ponta. A change foi revisada co
 - Rota de exportação `async def` chamando código bloqueante (gTTS) travava o event loop e o health check; agora roda em threadpool.
 - Testes do `document-generator` chamavam o gTTS real e gravavam em `/data`: 2 falhavam fora do container. Agora usam um gTTS falso e diretório temporário.
 - `REDIS_URL` passa a ser uma setting (antes só existia dentro do `CACHES`).
+- **Template do card Anki mostrava a descrição do VERSO já na frente** (encontrado testando de verdade no Anki desktop, 2026-09-29): `FrontDescription` e `BackDescription` ficavam as duas juntas no `afmt` (verso) desde a origem do gerador (pré-Sprint 11) — a frente do card (`qfmt`) mostrava só `Front`+áudio, então a resposta ficava só no verso, mas o contexto da pergunta (`FrontDescription`) nunca aparecia na hora de responder. Corrigido em TDD: `FrontDescription` move pro `qfmt`, `BackDescription` fica no `afmt`, cada um agora ausente do lado errado (`microservices/document-generator/app/generator.py`, `tests/test_card_model_contract.py`).
 
 ### Validado
 - Suítes: Django 180 testes, `document-generator` 45, `black` limpo.
