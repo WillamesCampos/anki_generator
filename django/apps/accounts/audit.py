@@ -1,8 +1,7 @@
 """
-Model/mixin de auditoria (`<regra_obrigatoria id="auditoria">` em
-PROMPT_REFINADO.md): `created_at`/`created_by`/`updated_at`/`updated_by`,
-opcionais no banco, mas preenchidos automaticamente pelos serializers a
-partir da request autenticada — nunca aceitos como input do cliente.
+Audit model/mixin: `created_at`/`created_by`/`updated_at`/`updated_by`.
+Optional at the database level, but always filled in by serializers from the
+authenticated request — never accepted as client input.
 """
 
 from django.conf import settings
@@ -34,17 +33,16 @@ class AuditMixin(models.Model):
 
 class AuditSerializerMixin(serializers.Serializer):
     """
-    Ambos os campos são `read_only`: o DRF nunca aceita `created_by`/
-    `updated_by` vindos do cliente, em nenhuma operação — não depende de
-    `pop()` manual, é a própria validação do framework que garante isso.
+    Both fields are `read_only`: DRF never accepts `created_by`/`updated_by`
+    from the client, in any operation — enforced by the framework's own
+    validation, not by a manual `pop()`.
 
-    NÃO usamos `HiddenField(default=CurrentUserDefault())` aqui: esse field
-    parece a solução óbvia, mas o DRF pula silenciosamente qualquer campo
-    ausente do payload quando `partial=True` (é o que faz PATCH parcial
-    funcionar) — inclusive campos com `default`. Ou seja, num PATCH,
-    `updated_by` simplesmente não apareceria em `validated_data`, e o
-    `update()` nunca o atualizaria. Por isso o preenchimento é feito
-    explicitamente em `create()`/`update()`, não declarativamente.
+    We do NOT use `HiddenField(default=CurrentUserDefault())`: it looks like
+    the obvious fix, but with `partial=True` (partial PATCH) DRF silently
+    skips any field missing from the payload — including fields with a
+    `default`. On a PATCH, `updated_by` would never reach `validated_data`
+    and `update()` would never set it. So the values are filled explicitly
+    in `create()`/`update()`.
     """
 
     created_by = serializers.PrimaryKeyRelatedField(read_only=True)

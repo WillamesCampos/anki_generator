@@ -11,18 +11,16 @@ class Settings(BaseSettings):
     app_host: str = "0.0.0.0"
     app_port: int = 8001
 
-    # Teto de cards por exportação (Sprint 11, D9): cada card é uma chamada de
-    # rede sequencial ao gTTS. Reforça a validação do Django (defesa em profundidade).
+    # Max cards per export: each card is a sequential network call to gTTS.
+    # Reinforces Django's validation (defense in depth).
     max_cards_per_export: int = 100
     audio_output_dir: str = "/data/anki_audio"
 
-    # JWT de serviço (Sprint 5, `autenticacao-service-to-service-jwt`) —
-    # autentica chamadas Django -> document-generator. `service_jwt_keys` é
-    # o MESMO mapa `{kid: secret}` configurado no lado Django
-    # (`SERVICE_JWT_KEYS`) — a verificação aqui é sempre local (nenhuma
-    # chamada de volta pro Django), aceitando qualquer `kid` presente neste
-    # mapa, não só o mais recente (permite rotação sem downtime: ver D4 em
-    # openspec/changes/sprint-5-fundacoes-transversais/design.md).
+    # Service JWT — authenticates Django -> document-generator calls.
+    # `service_jwt_keys` is the SAME `{kid: secret}` map configured on the
+    # Django side (`SERVICE_JWT_KEYS`). Verification is always local (no call
+    # back to Django) and accepts any `kid` in this map, not only the newest
+    # one (enables zero-downtime key rotation).
     service_jwt_keys_raw: str = Field(default="{}", alias="SERVICE_JWT_KEYS")
 
     model_config = SettingsConfigDict(

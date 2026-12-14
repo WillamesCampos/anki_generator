@@ -1,6 +1,5 @@
-"""`call_document_generator` com resiliência (Sprint 11, tarefa 2.3): mesma
-assinatura pública da Sprint 5, agora com retry/circuit breaker e um JWT de
-serviço novo a cada tentativa."""
+"""`call_document_generator` with resilience: the same public signature as
+before, now with retry/circuit breaker and a fresh service JWT per attempt."""
 
 import inspect
 from unittest.mock import patch
@@ -43,8 +42,8 @@ def test_transient_failure_is_retried_transparently():
 
 
 def test_each_attempt_signs_a_fresh_service_token():
-    # o JWT dura 60 s e a leitura pode levar até 300 s: reusar o token da
-    # primeira tentativa faria a segunda falhar com 401
+    # the JWT lives 60 s and a read can take up to 300 s: reusing the first
+    # attempt's token would make the second one fail with 401
     with patch("core.service_clients.requests.request") as request:
         request.side_effect = [requests.Timeout("slow"), http_response(200)]
 
@@ -102,6 +101,6 @@ def test_repeated_outages_open_the_shared_breaker_for_every_call_site():
         with pytest.raises(pybreaker.CircuitBreakerError):
             call_document_generator(
                 "POST", "/documents/pdf"
-            )  # outro call-site, mesmo serviço
+            )  # another call site, same service
 
     request.assert_not_called()

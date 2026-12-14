@@ -1,7 +1,6 @@
 """
-Ciclo de vida de soft delete — Deck/Card/Category (Sprint 6,
-`soft-delete-lifecycle`, `deck-daily-review-goal`, `deck-card-full-edit`).
-Ver openspec/changes/sprint-6-ciclo-de-vida-deck-card/specs/.
+Soft-delete lifecycle — Deck/Card/Category (soft delete, cascade, purge,
+daily review goal, full edit).
 """
 
 from datetime import datetime, timedelta, timezone
@@ -25,9 +24,9 @@ from .conftest import backdate_deleted_at, read_raw_document
 def _create_card(client, deck_id, **overrides):
     payload = {
         "front": "network",
-        "back": "rede",
+        "back": "computer network",
         "front_description": "The network is down today.",
-        "back_description": "A rede esta fora do ar hoje.",
+        "back_description": "The network is down today.",
         "deck_id": deck_id,
         **overrides,
     }
@@ -75,7 +74,7 @@ def test_category_soft_delete_sets_deleted_at_and_excludes_from_reads(
     client_a, owner_a
 ):
     response = client_a.post(
-        "/api/v1/categories/", {"name": "Programação"}, format="json"
+        "/api/v1/categories/", {"name": "Programming"}, format="json"
     )
     category_id = response.data["id"]
 
@@ -92,7 +91,7 @@ def test_category_soft_delete_sets_deleted_at_and_excludes_from_reads(
 @pytest.mark.django_db
 def test_deck_deletion_cascades_soft_delete_to_cards(client_a, owner_a):
     deck_response = client_a.post(
-        "/api/v1/decks/", {"title": "Deck com cards"}, format="json"
+        "/api/v1/decks/", {"title": "Deck with cards"}, format="json"
     )
     deck_id = deck_response.data["id"]
 
@@ -113,14 +112,14 @@ def test_category_deletion_unlinks_referencing_decks_without_deleting_them(
     client_a, owner_a
 ):
     category_response = client_a.post(
-        "/api/v1/categories/", {"name": "Trabalho"}, format="json"
+        "/api/v1/categories/", {"name": "Work"}, format="json"
     )
     category_id = category_response.data["id"]
 
     cache.clear()
     deck_response = client_a.post(
         "/api/v1/decks/",
-        {"title": "Deck com categoria", "category_id": category_id},
+        {"title": "Deck with category", "category_id": category_id},
         format="json",
     )
     deck_id = deck_response.data["id"]
@@ -138,7 +137,7 @@ def test_category_deletion_unlinks_referencing_decks_without_deleting_them(
 @pytest.mark.django_db
 def test_card_review_survives_card_and_deck_deletion(client_a, owner_a):
     deck_response = client_a.post(
-        "/api/v1/decks/", {"title": "Deck de revisão"}, format="json"
+        "/api/v1/decks/", {"title": "Revision deck"}, format="json"
     )
     deck_id = deck_response.data["id"]
 
@@ -192,7 +191,7 @@ def test_purge_removes_records_older_than_retention_window_and_preserves_recent(
 @pytest.mark.django_db
 def test_daily_review_goal_editable_via_patch_and_absent_by_default(client_a):
     create_response = client_a.post(
-        "/api/v1/decks/", {"title": "Deck com meta"}, format="json"
+        "/api/v1/decks/", {"title": "Deck with goal"}, format="json"
     )
     assert create_response.data.get("daily_review_goal") is None
     deck_id = create_response.data["id"]

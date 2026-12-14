@@ -1,7 +1,7 @@
 [tool.poetry]
 name = "anki-generator"
 version = "0.1.0"
-description = ""
+description = "AI-powered flashcard platform with spaced repetition (Django + DRF backend)."
 authors = ["WillamesCampos <willwjccampos@gmail.com>"]
 package-mode = false
 

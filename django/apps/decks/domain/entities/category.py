@@ -1,10 +1,10 @@
 """
-Entidade Category - Agrupa decks por categoria (Sprint 2, ver PRD 2.4).
+Category entity - groups decks by category.
 
-Não existia no domínio migrado da Sprint 0 (protótipo antigo não tinha esse
-conceito) — criada do zero seguindo o mesmo padrão de `Deck`/`Card`
-(dataclass + owner_id obrigatório desde o primeiro campo, ver D6 em
-openspec/changes/sprint-2-decks-cards/design.md).
+It did not exist in the original prototype's domain — created from scratch
+following the same pattern as `Deck`/`Card`
+(dataclass + required owner_id from the first field; see the
+"Architecture decisions" section in PRD.md).
 """
 
 import uuid
@@ -17,7 +17,7 @@ from ..exceptions import DomainValidationError
 @dataclass
 class Category:
     """
-    Entidade Category representa uma categoria de organização de decks.
+    The Category entity groups decks for organization.
     """
 
     name: str
@@ -28,16 +28,16 @@ class Category:
     created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
-    # Auditoria (Sprint 5) — quem criou/alterou por último, preenchido pelo
-    # serializer a partir da request autenticada, nunca aceito do cliente.
+    # Audit — who created/last changed it, filled by the serializer from the
+    # authenticated request, never accepted from the client.
     created_by: Optional[str] = None
     updated_by: Optional[str] = None
 
-    # Ciclo de vida (Sprint 6) — soft delete via timestamp. Diferente do
-    # cascade Deck→Card, excluir uma categoria NÃO cascateia pros decks que
-    # a referenciam — eles são desvinculados (Deck.category_id = None) pelo
-    # repositório/view, não pela entidade Category em si (ver D6 em
-    # openspec/changes/sprint-6-ciclo-de-vida-deck-card/design.md).
+    # Lifecycle — timestamp-based soft delete. Unlike the Deck→Card cascade,
+    # deleting a category does NOT cascade to the decks referencing it —
+    # they are unlinked (Deck.category_id = None) by the
+    # repository/view, not by the Category entity itself (see the
+    # "Architecture decisions" section in PRD.md).
     deleted_at: Optional[datetime] = None
 
     def __post_init__(self):
@@ -60,7 +60,7 @@ class Category:
         self.updated_at = datetime.now(timezone.utc)
 
     def soft_delete(self) -> None:
-        """Marca a categoria como excluída (soft delete) — não remove fisicamente."""
+        """Mark the category as deleted (soft delete) — it is not physically removed."""
         self.deleted_at = datetime.now(timezone.utc)
         self.updated_at = self.deleted_at
 

@@ -1,8 +1,8 @@
 """
-Interface ICategoryRepository - Define operações de persistência para Category
+ICategoryRepository interface - persistence operations for Category
 
-Mesmo padrão de owner_id obrigatório dos demais repositórios (ver D1/D6 em
-openspec/changes/sprint-2-decks-cards/design.md).
+Same mandatory owner_id pattern as the other repositories (see the
+"Architecture decisions" section in PRD.md).
 """
 
 import uuid
@@ -13,7 +13,7 @@ from ..entities.category import Category
 
 
 class ICategoryRepository(ABC):
-    """Interface para repositório de Categories."""
+    """Category repository interface."""
 
     @abstractmethod
     def save(self, category: Category) -> Category:
@@ -33,7 +33,7 @@ class ICategoryRepository(ABC):
 
     @abstractmethod
     def delete(self, category_id: uuid.UUID, owner_id: str) -> bool:
-        """Soft delete (Sprint 6) — marca `deleted_at` e desvincula (não cascateia) os decks que a referenciam."""
+        """Soft delete — sets `deleted_at` and unlinks (does not cascade to) the decks referencing it."""
         pass
 
     @abstractmethod
@@ -42,5 +42,5 @@ class ICategoryRepository(ABC):
 
     @abstractmethod
     def purge_soft_deleted(self, older_than: datetime) -> int:
-        """Remove fisicamente categorias com `deleted_at` anterior a `older_than` (Sprint 6, purge job)."""
+        """Physically remove categories whose `deleted_at` is older than `older_than` (purge job)."""
         pass

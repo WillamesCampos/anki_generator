@@ -16,11 +16,10 @@ from .tokens import is_refresh_token_revoked, revoke_refresh_token
 
 class GoogleLoginView(SocialLoginView):
     """
-    Endpoint REST de login social (D2 em design.md): a SPA já fez o
-    consentimento com o Google do lado dela e manda pra cá o access_token
-    obtido — esta view usa o `GoogleOAuth2Adapter` do allauth pra validar
-    esse token junto ao Google e, se válido, devolve o JWT emitido pelo
-    simplejwt (via `dj-rest-auth`, configurado com `USE_JWT=True`).
+    Social-login REST endpoint: the SPA completes Google consent on its side
+    and posts the resulting access_token here. This view validates it with
+    Google through allauth's `GoogleOAuth2Adapter` and, if valid, returns a
+    simplejwt-issued JWT (via `dj-rest-auth` with `USE_JWT=True`).
     """
 
     adapter_class = GoogleOAuth2Adapter
@@ -32,7 +31,7 @@ class GoogleLoginView(SocialLoginView):
 
 
 class BlocklistAwareTokenRefreshSerializer(TokenRefreshSerializer):
-    """Recusa refresh tokens já revogados (ver apps/accounts/tokens.py)."""
+    """Reject refresh tokens that were already revoked (see apps/accounts/tokens.py)."""
 
     def validate(self, attrs):
         refresh = RefreshToken(attrs["refresh"])
@@ -46,7 +45,7 @@ class TokenRefreshWithBlocklistView(TokenRefreshView):
 
 
 class LogoutView(APIView):
-    """Revoga o refresh token no Redis — logout tem efeito imediato, não espera a expiração."""
+    """Revoke the refresh token in Redis — logout takes effect immediately."""
 
     permission_classes = [IsAuthenticated]
 

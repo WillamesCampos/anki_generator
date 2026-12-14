@@ -1,9 +1,9 @@
-"""Retry exponencial + circuit breaker (Sprint 11, D3; critério de aceite 9).
+"""Exponential retry + circuit breaker (acceptance criterion 9).
 
-Regras testadas: só falha transitória (timeout, conexão, 5xx) é retentada; 4xx
-falha na hora e não conta pro breaker; o breaker vê a operação inteira (todas
-as tentativas) como UMA falha; o estado vive no Redis, então vale entre
-processos; um breaker por serviço."""
+Rules under test: only transient failures (timeout, connection, 5xx) are
+retried; 4xx fails immediately and does not count towards the breaker; the
+breaker sees the whole operation (every attempt) as ONE failure; state lives in
+Redis, so it holds across processes; one breaker per service."""
 
 import time
 from unittest.mock import Mock
@@ -24,7 +24,7 @@ def response(status=200):
 
 
 class Operation:
-    """Operação de uma tentativa que segue um roteiro de resultados/erros."""
+    """Single-attempt operation that follows a script of results/errors."""
 
     def __init__(self, *script):
         self.script = list(script)
@@ -50,7 +50,7 @@ def test_defaults_match_the_values_confirmed_by_the_user():
 
 @pytest.fixture
 def real_defaults(settings):
-    """Os valores de produção (o conftest zera a espera pra suíte ser rápida)."""
+    """Production values (conftest zeroes the wait so the suite stays fast)."""
     from importlib import import_module
 
     base = import_module("core.settings.base")
@@ -100,7 +100,7 @@ def test_exhausting_attempts_raises_a_project_error_carrying_the_last_response()
     with pytest.raises(TransientServiceError) as raised:
         call_with_resilience("svc", op)
 
-    assert op.calls == 2  # 2 tentativas, confirmado pelo usuário
+    assert op.calls == 2  # 2 attempts
     assert raised.value.response.status_code == 500
 
 
@@ -165,8 +165,8 @@ def test_breaker_stays_closed_below_the_failure_threshold():
 
 
 def test_all_retry_attempts_of_one_operation_count_as_a_single_breaker_failure():
-    # 2 operações falhas x 2 tentativas = 4 tentativas, mas só 2 falhas pro
-    # breaker (fail_max=3): continua fechado. Contando tentativas abriria.
+    # 2 failed operations x 2 attempts = 4 attempts, but only 2 failures for
+    # the breaker (fail_max=3): it stays closed. Counting attempts would open it.
     trip(operations=2)
 
     op = Operation(response(200))
@@ -180,13 +180,13 @@ def test_breaker_opens_after_three_failed_operations_and_short_circuits():
     with pytest.raises(pybreaker.CircuitBreakerError):
         call_with_resilience("svc", op)
 
-    assert op.calls == 0  # nenhuma requisição de rede sequer tentada
+    assert op.calls == 0  # not a single network request attempted
 
 
 def test_the_failure_that_trips_the_breaker_still_reports_its_real_cause():
     trip(operations=2)
 
-    with pytest.raises(requests.ConnectionError):  # não CircuitBreakerError
+    with pytest.raises(requests.ConnectionError):  # not CircuitBreakerError
         call_with_resilience("svc", fail_operation())
 
 
@@ -201,7 +201,7 @@ def test_client_errors_never_count_toward_the_breaker():
 def test_a_success_resets_the_consecutive_failure_count():
     trip(operations=2)
     call_with_resilience("svc", Operation(response(200)))
-    trip(operations=2)  # 2 falhas de novo, não 4 acumuladas
+    trip(operations=2)  # 2 failures again, not 4 accumulated
 
     assert call_with_resilience("svc", Operation(response(200))).status_code == 200
 
@@ -227,11 +227,11 @@ def test_a_failed_probe_after_the_cooldown_reopens_the_breaker(settings):
     time.sleep(1.2)
 
     with pytest.raises(Exception):
-        call_with_resilience("svc", fail_operation())  # a chamada de teste falha
+        call_with_resilience("svc", fail_operation())  # the probe call fails
 
     op = Operation(response(200))
     with pytest.raises(pybreaker.CircuitBreakerError):
-        call_with_resilience("svc", op)  # reabriu: cooldown recomeça
+        call_with_resilience("svc", op)  # reopened: the cooldown restarts
     assert op.calls == 0
 
 
@@ -245,8 +245,8 @@ def test_breaker_state_is_scoped_per_service():
 def test_breaker_state_lives_in_redis_so_other_processes_share_it():
     trip(operations=3)
 
-    # nenhum estado em memória do processo: uma chamada nova (como a de outro
-    # processo do worker) enxerga o breaker aberto porque lê do Redis
+    # no in-process state: a new call (like one from another worker process)
+    # sees the breaker open because it reads from Redis
     from core.resilience import get_redis
 
     assert (
@@ -260,7 +260,7 @@ def test_breaker_state_lives_in_redis_so_other_processes_share_it():
 def test_redis_being_down_degrades_to_calls_without_a_breaker_instead_of_failing(
     settings,
 ):
-    settings.REDIS_URL = "redis://localhost:1/1"  # ninguém escuta na porta 1
+    settings.REDIS_URL = "redis://localhost:1/1"  # nothing listens on port 1
 
     op = Operation(response(200))
 

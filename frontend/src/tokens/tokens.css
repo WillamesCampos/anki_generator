@@ -1,6 +1,6 @@
-/* Mesmos valores de tokens.js, como custom properties CSS — usadas nos
-   arquivos .css dos componentes (tokens.js é para uso em JS/inline styles,
-   ex.: configuração do Chart.js). Ver AUDIT.md para a fonte de cada valor. */
+/* Same values as tokens.js, as CSS custom properties — used by the
+   components' .css files (tokens.js is for JS/inline styles, e.g. the
+   Chart.js config). See AUDIT.md for the source of each value. */
 
 :root {
   --color-accent: rgb(255, 152, 0);

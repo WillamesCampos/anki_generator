@@ -1,10 +1,9 @@
 """
-Serviço de agendamento de repetição espaçada via FSRS.
+Spaced-repetition scheduling service using FSRS.
 
-Encapsula o pacote `fsrs` (ver D4 em
-openspec/changes/sprint-2-decks-cards/design.md): nenhum outro módulo do
-domínio importa `fsrs` diretamente — se o algoritmo for trocado no futuro,
-a mudança fica isolada aqui.
+Wraps the `fsrs` package: no other domain module imports `fsrs`
+directly — if the algorithm is ever swapped, the change stays isolated
+here.
 """
 
 from datetime import datetime, timezone
@@ -29,9 +28,9 @@ def review_card(
     card: Card, rating: str, reviewed_at: Optional[datetime] = None
 ) -> Card:
     """
-    Aplica uma revisão ao card, recalculando seus campos de agendamento FSRS
-    em memória (não persiste — quem chama decide quando salvar via
-    repositório).
+    Apply a review to the card, recomputing its FSRS scheduling fields
+    in memory (nothing is persisted — the caller decides when to save via
+    the repository).
     """
     if rating not in _RATING_MAP:
         raise DomainValidationError(

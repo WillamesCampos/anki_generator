@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-// Hook genérico de busca — sem cache/revalidação entre navegações (D3 em
-// design.md: fetch nativo, sem React Query, até haver dor real disso).
+// Generic fetch hook — no caching/revalidation between navigations (native
+// fetch, no React Query, until there is real pain).
 export function useApiResource(fetchFn, deps = []) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);

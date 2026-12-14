@@ -1,9 +1,7 @@
 """
-`_Widget` é um model de teste descartável (criado/destruído só durante os
-testes via `schema_editor`, nunca migrado de verdade) usado para validar os
-mixins abstratos `TenantOwnedModel` e `AuditMixin` com um caso concreto —
-já que nenhum model de produto real os usa ainda (isso só acontece a partir
-da Sprint 2).
+`Widget` is a throwaway test model (created/dropped only during tests via
+`schema_editor`, never actually migrated) used to exercise the abstract
+`TenantOwnedModel` and `AuditMixin` mixins with a concrete case.
 """
 
 import pytest
@@ -32,7 +30,7 @@ def widget_table(django_db_blocker):
 
 @pytest.fixture(autouse=True)
 def _clear_cache():
-    """Evita que o throttle de um teste vaze pro próximo (cache Redis compartilhado)."""
+    """Keep one test's throttle state from leaking into the next (shared Redis cache)."""
     from django.core.cache import cache
 
     cache.clear()

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import ErrorBoundary from './ErrorBoundary'
 
 function BrokenChild() {
-  throw new Error('falha de renderização')
+  throw new Error('render failure')
 }
 
 describe('ErrorBoundary', () => {
@@ -16,7 +16,7 @@ describe('ErrorBoundary', () => {
     vi.restoreAllMocks()
   })
 
-  test('substitui uma falha de renderização por uma tela de recuperação', () => {
+  test('replaces a render failure with a recovery screen', () => {
     render(
       <ErrorBoundary>
         <BrokenChild />
@@ -24,7 +24,7 @@ describe('ErrorBoundary', () => {
     )
 
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Não foi possível carregar a aplicação',
+      'The application could not be loaded',
     )
   })
 })

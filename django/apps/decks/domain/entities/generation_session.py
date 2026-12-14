@@ -1,12 +1,12 @@
 """
-Entidade GenerationSession - Controla uma sessão de geração de cards
+GenerationSession entity - tracks a card-generation session
 
-Uma GenerationSession representa uma sessão de geração de cards baseada em um contexto.
+A GenerationSession is a card-generation session based on a context.
 Ela controla:
-- O contexto fornecido pelo usuário
-- Os cards gerados na sessão
-- O status da sessão (em andamento, concluída, etc.)
-- Metadados sobre a geração
+- The context provided by the user
+- The cards generated in the session
+- The session status (in progress, completed, etc.)
+- Generation metadata
 """
 
 import uuid
@@ -21,39 +21,39 @@ from ..exceptions import DomainValidationError
 
 class GenerationStatus(Enum):
     """
-    Status possíveis de uma sessão de geração.
+    Possible states of a generation session.
     """
 
-    PENDING = "pending"  # Sessão criada, aguardando processamento
-    IN_PROGRESS = "in_progress"  # Sessão sendo processada
-    COMPLETED = "completed"  # Sessão concluída com sucesso
-    FAILED = "failed"  # Sessão falhou
-    CANCELLED = "cancelled"  # Sessão cancelada
+    PENDING = "pending"  # Session created, awaiting processing
+    IN_PROGRESS = "in_progress"  # Session being processed
+    COMPLETED = "completed"  # Session completed successfully
+    FAILED = "failed"  # Session failed
+    CANCELLED = "cancelled"  # Session cancelled
 
 
 @dataclass
 class GenerationSession:
     """
-    Entidade GenerationSession controla uma sessão de geração de cards.
+    The GenerationSession entity tracks a card-generation session.
 
     Atributos:
-    - context: Contexto fornecido pelo usuário
-    - deck_id: ID do deck associado
-    - id: Identificador único da sessão
-    - status: Status atual da sessão
-    - generated_cards: Cards gerados na sessão
-    - max_cards: Máximo de cards a serem gerados
-    - created_at: Data de criação
-    - updated_at: Data da última atualização
-    - completed_at: Data de conclusão (se aplicável)
-    - error_message: Mensagem de erro (se aplicável)
+    - context: Context provided by the user
+    - deck_id: Associated deck ID
+    - id: Unique session identifier
+    - status: Current session status
+    - generated_cards: Cards generated in the session
+    - max_cards: Maximum cards to generate
+    - created_at: Creation date
+    - updated_at: Last update date
+    - completed_at: Completion date (if applicable)
+    - error_message: Error message (if applicable)
     """
 
-    # Propriedades da sessão (obrigatórias)
+    # Session properties (required)
     context: str
     deck_id: uuid.UUID
 
-    # Identidade única da entidade
+    # Entity unique identity
     id: uuid.UUID = field(default_factory=uuid.uuid4)
 
     # Status e controle
@@ -69,18 +69,18 @@ class GenerationSession:
 
     def __post_init__(self):
         """
-        Validações que são executadas após a criação do objeto.
+        Validations run after the object is created.
         """
         self._validate_session()
 
     def _validate_session(self) -> None:
         """
-        Valida se a sessão está em estado válido.
+        Validate that the session is in a valid state.
 
-        Regras de negócio:
-        1. Contexto não pode estar vazio
-        2. Máximo de cards deve ser entre 1 e 20
-        3. Deck ID não pode ser None
+        Business rules:
+        1. Context cannot be empty
+        2. Max cards must be between 1 and 20
+        3. Deck ID cannot be None
         """
         if not self.context or not self.context.strip():
             raise DomainValidationError("Context cannot be empty")
@@ -91,55 +91,55 @@ class GenerationSession:
         if self.deck_id is None:
             raise DomainValidationError("Deck ID cannot be None")
 
-        # Normaliza o contexto
+        # Normalize the context
         self.context = self.context.strip()
 
     @property
     def cards_generated_count(self) -> int:
         """
-        Retorna o número de cards gerados na sessão.
+        Return the number of cards generated in the session.
         """
         return len(self.generated_cards)
 
     @property
     def is_pending(self) -> bool:
         """
-        Verifica se a sessão está pendente.
+        Check whether the session is pending.
         """
         return self.status == GenerationStatus.PENDING
 
     @property
     def is_in_progress(self) -> bool:
         """
-        Verifica se a sessão está em andamento.
+        Check whether the session is in progress.
         """
         return self.status == GenerationStatus.IN_PROGRESS
 
     @property
     def is_completed(self) -> bool:
         """
-        Verifica se a sessão foi concluída.
+        Check whether the session is completed.
         """
         return self.status == GenerationStatus.COMPLETED
 
     @property
     def is_failed(self) -> bool:
         """
-        Verifica se a sessão falhou.
+        Check whether the session failed.
         """
         return self.status == GenerationStatus.FAILED
 
     @property
     def is_cancelled(self) -> bool:
         """
-        Verifica se a sessão foi cancelada.
+        Check whether the session was cancelled.
         """
         return self.status == GenerationStatus.CANCELLED
 
     @property
     def is_finished(self) -> bool:
         """
-        Verifica se a sessão foi finalizada (concluída, falhou ou cancelada).
+        Check whether the session is finished (completed, failed or cancelled).
         """
         return self.status in [
             GenerationStatus.COMPLETED,
@@ -150,7 +150,7 @@ class GenerationSession:
     @property
     def can_add_cards(self) -> bool:
         """
-        Verifica se ainda pode adicionar cards à sessão.
+        Check whether cards can still be added to the session.
         """
         return (
             self.status in [GenerationStatus.PENDING, GenerationStatus.IN_PROGRESS]
@@ -159,11 +159,11 @@ class GenerationSession:
 
     def start_generation(self) -> None:
         """
-        Inicia a geração de cards.
+        Start card generation.
 
-        Regras de negócio:
-        1. Só pode iniciar se estiver pendente
-        2. Atualiza status para IN_PROGRESS
+        Business rules:
+        1. Can only start when pending
+        2. Sets status to IN_PROGRESS
         """
         if not self.is_pending:
             raise DomainValidationError(
@@ -175,12 +175,12 @@ class GenerationSession:
 
     def add_generated_card(self, card: Card) -> None:
         """
-        Adiciona um card gerado à sessão.
+        Add a generated card to the session.
 
-        Regras de negócio:
-        1. Só pode adicionar se a sessão permitir
-        2. Card deve ser associado ao deck da sessão
-        3. Não pode exceder o máximo de cards
+        Business rules:
+        1. Only allowed when the session accepts cards
+        2. Card must be linked to the session's deck
+        3. Cannot exceed the maximum number of cards
         """
         if not self.can_add_cards:
             raise DomainValidationError(
@@ -190,10 +190,10 @@ class GenerationSession:
         if card is None:
             raise DomainValidationError("Card cannot be None")
 
-        # Associa o card ao deck da sessão
+        # Link the card to the session's deck
         card.assign_to_deck(self.deck_id)
 
-        # Adiciona o card
+        # Add the card
         self.generated_cards.append(card)
 
         # Atualiza timestamp
@@ -201,12 +201,12 @@ class GenerationSession:
 
     def complete_generation(self) -> None:
         """
-        Marca a sessão como concluída.
+        Mark the session as completed.
 
-        Regras de negócio:
-        1. Só pode concluir se estiver em andamento
-        2. Deve ter pelo menos um card gerado
-        3. Atualiza timestamp de conclusão
+        Business rules:
+        1. Can only complete when in progress
+        2. Must have at least one generated card
+        3. Sets the completion timestamp
         """
         if not self.is_in_progress:
             raise DomainValidationError(
@@ -222,10 +222,10 @@ class GenerationSession:
 
     def fail_generation(self, error_message: str) -> None:
         """
-        Marca a sessão como falhada.
+        Mark the session as failed.
 
         Args:
-            error_message: Mensagem descritiva do erro
+            error_message: Descriptive error message
         """
         if self.is_finished:
             raise DomainValidationError(
@@ -239,7 +239,7 @@ class GenerationSession:
 
     def cancel_generation(self) -> None:
         """
-        Cancela a sessão de geração.
+        Cancel the generation session.
         """
         if self.is_finished:
             raise DomainValidationError(
@@ -252,13 +252,13 @@ class GenerationSession:
 
     def get_cards_by_front(self, front: str) -> List[Card]:
         """
-        Busca cards gerados por palavra.
+        Find generated cards by word.
 
         Args:
-            front: Frente para buscar
+            front: Front to search for
 
         Returns:
-            Lista de cards que contêm a palavra
+            Cards containing the word
         """
         front_normalized = front.lower().strip()
         return [
@@ -269,25 +269,25 @@ class GenerationSession:
 
     def has_duplicate_front(self, front: str) -> bool:
         """
-        Verifica se já existe um card com a palavra especificada.
+        Check whether a card with the given word already exists.
 
         Args:
-            front: Frente para verificar
+            front: Front to check
 
         Returns:
-            True se já existe um card com essa palavra
+            True if a card with that word already exists
         """
         return len(self.get_cards_by_front(front)) > 0
 
     def get_unique_fronts(self) -> List[str]:
         """
-        Retorna lista de fronts únicas geradas na sessão.
+        Return the unique fronts generated in the session.
         """
         return list(set(card.front.normalized for card in self.generated_cards))
 
     def to_dict(self) -> dict:
         """
-        Converte a sessão para dicionário.
+        Convert the session to a dictionary.
         """
         return {
             "id": str(self.id),
@@ -309,7 +309,7 @@ class GenerationSession:
     @classmethod
     def from_dict(cls, data: dict) -> "GenerationSession":
         """
-        Cria uma sessão a partir de um dicionário.
+        Build a session from a dictionary.
         """
         session = cls(
             id=uuid.UUID(data["id"]),
@@ -327,7 +327,7 @@ class GenerationSession:
             error_message=data.get("error_message"),
         )
 
-        # Adiciona os cards gerados
+        # Add the generated cards
         cards_data = data.get("generated_cards", [])
         for card_data in cards_data:
             card = Card.from_dict(card_data)

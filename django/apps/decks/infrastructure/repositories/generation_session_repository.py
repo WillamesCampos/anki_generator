@@ -1,9 +1,9 @@
 """
-Implementação MongoDB do GenerationSessionRepository
+MongoDB implementation of GenerationSessionRepository
 
-Este módulo implementa a interface IGenerationSessionRepository usando MongoDB
-como banco de dados, via pymongo (síncrono). Implementa todas as operações
-definidas na interface.
+Implements the IGenerationSessionRepository interface on MongoDB, via
+pymongo (synchronous). Implements every operation defined in the
+interface.
 """
 
 import uuid
@@ -27,15 +27,15 @@ from apps.decks.infrastructure.schemas import GenerationSessionSchema, uuid_to_o
 
 class GenerationSessionRepository(IGenerationSessionRepository):
     """
-    Implementação MongoDB do GenerationSessionRepository.
+    MongoDB implementation of GenerationSessionRepository.
 
-    Implementa todas as operações definidas na interface IGenerationSessionRepository
-    usando MongoDB como banco de dados.
+    Implements every operation of the IGenerationSessionRepository interface
+    on MongoDB.
     """
 
     def __init__(self):
         """
-        Inicializa o repositório.
+        Initialize the repository.
         """
         self._collection_name = "generation_sessions"
 
@@ -47,7 +47,7 @@ class GenerationSessionRepository(IGenerationSessionRepository):
             Collection MongoDB
 
         Raises:
-            RepositoryError: Se não conseguir conectar
+            RepositoryError: If the connection cannot be established
         """
         try:
             mongodb_manager = ensure_mongodb_connection()
@@ -57,26 +57,26 @@ class GenerationSessionRepository(IGenerationSessionRepository):
 
     def save(self, session: GenerationSession) -> GenerationSession:
         """
-        Salva uma sessão de geração no banco de dados.
+        Save a generation session to the database.
 
         Args:
-            session: Sessão a ser salva
+            session: Session to save
 
         Returns:
-            Sessão salva
+            The saved session
 
         Raises:
-            RepositoryError: Se houver erro na persistência
+            RepositoryError: If persistence fails
         """
         try:
             collection = self._get_collection()
             session_data = session.to_dict()
             document = GenerationSessionSchema.to_document(session_data)
 
-            # Insere o documento
+            # Insert the document
             result = collection.insert_one(document)
 
-            # Atualiza o ID da sessão com o ObjectId gerado
+            # Update the session ID with the generated ObjectId
             session.id = uuid.UUID(int=int(str(result.inserted_id), 16))
 
             return session
@@ -90,18 +90,18 @@ class GenerationSessionRepository(IGenerationSessionRepository):
         self, session_id: uuid.UUID, owner_id: str
     ) -> Optional[GenerationSession]:
         """
-        Busca uma sessão pelo ID.
+        Find a session by ID.
 
         Args:
-            session_id: ID da sessão
-            owner_id: dono dos cards do deck associado (ver docstring na
-                interface, IGenerationSessionRepository)
+            session_id: Session ID
+            owner_id: owner of the associated deck's cards (see the docstring
+                on the IGenerationSessionRepository interface)
 
         Returns:
-            Sessão se encontrada, None caso contrário
+            The session if found, None otherwise
 
         Raises:
-            RepositoryError: Se houver erro na consulta
+            RepositoryError: If the query fails
         """
         try:
             collection = self._get_collection()
@@ -113,7 +113,7 @@ class GenerationSessionRepository(IGenerationSessionRepository):
             session_data = GenerationSessionSchema.from_document(document)
             session = GenerationSession.from_dict(session_data)
 
-            # Carrega os cards gerados da sessão
+            # Load the session's generated cards
             from apps.decks.infrastructure.repositories.card_repository import (
                 CardRepository,
             )
@@ -129,16 +129,16 @@ class GenerationSessionRepository(IGenerationSessionRepository):
 
     def find_by_deck_id(self, deck_id: uuid.UUID) -> List[GenerationSession]:
         """
-        Busca todas as sessões de um deck.
+        Find every session of a deck.
 
         Args:
-            deck_id: ID do deck
+            deck_id: Deck ID
 
         Returns:
-            Lista de sessões do deck
+            The deck's sessions
 
         Raises:
-            RepositoryError: Se houver erro na consulta
+            RepositoryError: If the query fails
         """
         try:
             collection = self._get_collection()
@@ -160,16 +160,16 @@ class GenerationSessionRepository(IGenerationSessionRepository):
 
     def find_by_status(self, status: GenerationStatus) -> List[GenerationSession]:
         """
-        Busca sessões por status.
+        Find sessions by status.
 
         Args:
-            status: Status das sessões
+            status: Session status
 
         Returns:
-            Lista de sessões com o status especificado
+            Sessions with the given status
 
         Raises:
-            RepositoryError: Se houver erro na consulta
+            RepositoryError: If the query fails
         """
         try:
             collection = self._get_collection()
@@ -189,16 +189,16 @@ class GenerationSessionRepository(IGenerationSessionRepository):
 
     def find_by_context(self, context: str) -> List[GenerationSession]:
         """
-        Busca sessões por contexto.
+        Find sessions by context.
 
         Args:
-            context: Contexto para buscar
+            context: Context to search for
 
         Returns:
-            Lista de sessões que usam o contexto
+            Sessions using the context
 
         Raises:
-            RepositoryError: Se houver erro na consulta
+            RepositoryError: If the query fails
         """
         try:
             collection = self._get_collection()
@@ -220,16 +220,16 @@ class GenerationSessionRepository(IGenerationSessionRepository):
         self, deck_id: Optional[uuid.UUID] = None
     ) -> List[GenerationSession]:
         """
-        Busca sessões ativas (não finalizadas).
+        Find active (unfinished) sessions.
 
         Args:
-            deck_id: ID do deck (opcional, para filtrar por deck)
+            deck_id: Deck ID (optional, to filter by deck)
 
         Returns:
-            Lista de sessões ativas
+            Active sessions
 
         Raises:
-            RepositoryError: Se houver erro na consulta
+            RepositoryError: If the query fails
         """
         try:
             collection = self._get_collection()
@@ -261,16 +261,16 @@ class GenerationSessionRepository(IGenerationSessionRepository):
         self, deck_id: Optional[uuid.UUID] = None
     ) -> List[GenerationSession]:
         """
-        Busca sessões finalizadas (concluídas, falhadas ou canceladas).
+        Find finished sessions (completed, failed or cancelled).
 
         Args:
-            deck_id: ID do deck (opcional, para filtrar por deck)
+            deck_id: Deck ID (optional, to filter by deck)
 
         Returns:
-            Lista de sessões finalizadas
+            Finished sessions
 
         Raises:
-            RepositoryError: Se houver erro na consulta
+            RepositoryError: If the query fails
         """
         try:
             collection = self._get_collection()
@@ -303,17 +303,17 @@ class GenerationSessionRepository(IGenerationSessionRepository):
         self, limit: int = 10, deck_id: Optional[uuid.UUID] = None
     ) -> List[GenerationSession]:
         """
-        Busca as sessões mais recentes.
+        Find the most recent sessions.
 
         Args:
-            limit: Número máximo de sessões a retornar
-            deck_id: ID do deck (opcional, para filtrar por deck)
+            limit: Maximum number of sessions to return
+            deck_id: Deck ID (optional, to filter by deck)
 
         Returns:
-            Lista de sessões ordenadas por data de criação (mais recentes primeiro)
+            Sessions sorted by creation date (newest first)
 
         Raises:
-            RepositoryError: Se houver erro na consulta
+            RepositoryError: If the query fails
         """
         try:
             collection = self._get_collection()
@@ -338,24 +338,24 @@ class GenerationSessionRepository(IGenerationSessionRepository):
 
     def update(self, session: GenerationSession) -> GenerationSession:
         """
-        Atualiza uma sessão existente.
+        Update an existing session.
 
         Args:
-            session: Sessão com dados atualizados
+            session: Session with updated data
 
         Returns:
-            Sessão atualizada
+            The updated session
 
         Raises:
-            RepositoryError: Se houver erro na atualização
-            SessionNotFoundError: Se a sessão não existir
+            RepositoryError: If the update fails
+            SessionNotFoundError: If the session does not exist
         """
         try:
             collection = self._get_collection()
             session_data = session.to_dict()
             document = GenerationSessionSchema.to_document(session_data)
 
-            # Remove o _id do documento para atualização
+            # Drop _id from the document for the update
             document.pop("_id", None)
 
             result = collection.replace_one(
@@ -374,16 +374,16 @@ class GenerationSessionRepository(IGenerationSessionRepository):
 
     def delete(self, session_id: uuid.UUID) -> bool:
         """
-        Remove uma sessão do banco de dados.
+        Remove a session from the database.
 
         Args:
-            session_id: ID da sessão a ser removida
+            session_id: ID of the session to remove
 
         Returns:
-            True se a sessão foi removida, False se não foi encontrada
+            True if the session was removed, False if it was not found
 
         Raises:
-            RepositoryError: Se houver erro na remoção
+            RepositoryError: If the removal fails
         """
         try:
             collection = self._get_collection()
@@ -396,16 +396,16 @@ class GenerationSessionRepository(IGenerationSessionRepository):
 
     def delete_by_deck_id(self, deck_id: uuid.UUID) -> int:
         """
-        Remove todas as sessões de um deck.
+        Remove every session of a deck.
 
         Args:
-            deck_id: ID do deck
+            deck_id: Deck ID
 
         Returns:
-            Número de sessões removidas
+            Number of sessions removed
 
         Raises:
-            RepositoryError: Se houver erro na remoção
+            RepositoryError: If the removal fails
         """
         try:
             collection = self._get_collection()
@@ -418,13 +418,13 @@ class GenerationSessionRepository(IGenerationSessionRepository):
 
     def count(self) -> int:
         """
-        Conta o total de sessões no banco.
+        Count all sessions in the database.
 
         Returns:
-            Número total de sessões
+            Total number of sessions
 
         Raises:
-            RepositoryError: Se houver erro na contagem
+            RepositoryError: If the count fails
         """
         try:
             collection = self._get_collection()
@@ -435,16 +435,16 @@ class GenerationSessionRepository(IGenerationSessionRepository):
 
     def count_by_deck_id(self, deck_id: uuid.UUID) -> int:
         """
-        Conta o número de sessões de um deck.
+        Count a deck's sessions.
 
         Args:
-            deck_id: ID do deck
+            deck_id: Deck ID
 
         Returns:
-            Número de sessões do deck
+            Number of sessions in the deck
 
         Raises:
-            RepositoryError: Se houver erro na contagem
+            RepositoryError: If the count fails
         """
         try:
             collection = self._get_collection()
@@ -455,16 +455,16 @@ class GenerationSessionRepository(IGenerationSessionRepository):
 
     def count_by_status(self, status: GenerationStatus) -> int:
         """
-        Conta o número de sessões com um status específico.
+        Count sessions with a given status.
 
         Args:
-            status: Status das sessões
+            status: Session status
 
         Returns:
-            Número de sessões com o status
+            Number of sessions with that status
 
         Raises:
-            RepositoryError: Se houver erro na contagem
+            RepositoryError: If the count fails
         """
         try:
             collection = self._get_collection()
@@ -475,16 +475,16 @@ class GenerationSessionRepository(IGenerationSessionRepository):
 
     def exists(self, session_id: uuid.UUID) -> bool:
         """
-        Verifica se uma sessão existe.
+        Check whether a session exists.
 
         Args:
-            session_id: ID da sessão
+            session_id: Session ID
 
         Returns:
-            True se a sessão existe, False caso contrário
+            True if the session exists, False otherwise
 
         Raises:
-            RepositoryError: Se houver erro na verificação
+            RepositoryError: If the check fails
         """
         try:
             collection = self._get_collection()
@@ -496,16 +496,16 @@ class GenerationSessionRepository(IGenerationSessionRepository):
 
     def cleanup_old_sessions(self, days_old: int = 30) -> int:
         """
-        Remove sessões antigas (para limpeza de dados).
+        Remove old sessions (data cleanup).
 
         Args:
-            days_old: Número de dias para considerar uma sessão como antiga
+            days_old: Age in days after which a session counts as old
 
         Returns:
-            Número de sessões removidas
+            Number of sessions removed
 
         Raises:
-            RepositoryError: Se houver erro na limpeza
+            RepositoryError: If the cleanup fails
         """
         try:
             collection = self._get_collection()
@@ -513,7 +513,7 @@ class GenerationSessionRepository(IGenerationSessionRepository):
             # Calcula data limite
             cutoff_date = datetime.now(timezone.utc) - timedelta(days=days_old)
 
-            # Remove sessões antigas que estão finalizadas
+            # Remove old sessions that are already finished
             result = collection.delete_many(
                 {
                     "created_at": {"$lt": cutoff_date},

@@ -1,23 +1,23 @@
 """
-Exceções da camada de infraestrutura (Mongo). Antes desta sprint,
-`RepositoryError` e as exceções de "não encontrado" viviam soltas dentro
-de `card_repository.py`, e todo outro módulo de repositório importava
-delas como se fosse um módulo compartilhado — layering estranho (infra
-importando de um "irmão" de infra). Agora moram todas aqui, um único
-lugar, todas descendentes de `AppError` (core/exceptions.py).
+Infrastructure-layer (Mongo) exceptions. `RepositoryError` and the
+"not found" exceptions used to live loose inside `card_repository.py`,
+with every other repository module importing them as if it were a
+shared module — odd layering (infra importing from a sibling infra
+module). They now live here, in one place, all descending from
+`AppError` (core/exceptions.py).
 """
 
 from core.exceptions import AppError
 
 
 class InfrastructureError(AppError):
-    """Base para qualquer falha da camada de infraestrutura (Mongo, etc.)."""
+    """Base for any infrastructure-layer failure (Mongo, etc.)."""
 
     code = "infrastructure_error"
 
 
 class RepositoryError(InfrastructureError):
-    """Falha genérica de persistência/consulta num repositório Mongo."""
+    """Generic persistence/query failure in a Mongo repository."""
 
     code = "repository_error"
 
@@ -39,19 +39,19 @@ class SessionNotFoundError(RepositoryError):
 
 
 class ExportRegistrationError(InfrastructureError):
-    """Não foi possível registrar a exportação no Redis (índice de conteúdo
-    mudando sob concorrência)."""
+    """Could not register the export in Redis (content index changing under
+    concurrency)."""
 
     code = "export_registration_failed"
 
 
 class MongoNotConnectedError(InfrastructureError):
-    """Uma operação foi tentada antes de `MongoDBConnectionManager.connect()`."""
+    """An operation was attempted before `MongoDBConnectionManager.connect()`."""
 
     code = "mongodb_not_connected"
 
 
 class MongoConfigError(InfrastructureError):
-    """`MongoDBConfig` inválida (host/porta/pool size fora do esperado)."""
+    """Invalid `MongoDBConfig` (host/port/pool size out of range)."""
 
     code = "mongodb_invalid_config"

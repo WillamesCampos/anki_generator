@@ -1,122 +1,87 @@
 # Frontend
 
-SPA React (Vite), consumindo a API do Django (`/api/v1/...`). Ver Sprints 3 e 4
-do [PRD.md](../PRD.md), `<frontend>` em [PROMPT_REFINADO.md](../PROMPT_REFINADO.md)
-e `openspec/changes/sprint-3-frontend-base-home-dashboard/`/
-`openspec/changes/sprint-4-robustecimento-frontend/`.
+React SPA (Vite) that consumes the Django API (`/api/v1/...`). See the
+[PRD](../PRD.md) for product scope and roadmap.
 
-## Como rodar
+## Running
 
 ```bash
-make frontend-install   # ou: cd frontend && npm install
-make frontend-dev       # ou: cd frontend && npm run dev
-make frontend-test      # ou: cd frontend && npm test
+make frontend-install   # or: cd frontend && npm install
+make frontend-dev       # or: cd frontend && npm run dev
+make frontend-test      # or: cd frontend && npm test
 ```
 
-Abre em `http://localhost:5173`. A API do Django precisa estar rodando
-(`make up` na raiz do projeto) em `http://localhost:8000`.
+Opens at `http://localhost:5173`. The Django API must be running
+(`make up` from the repository root) at `http://localhost:8000`.
 
-Por padrão a SPA aponta para `http://localhost:8000/api/v1`. Copie
-`.env.example` para `.env.local` e ajuste (`VITE_API_BASE_URL`,
-`VITE_GOOGLE_CLIENT_ID`):
+By default the SPA targets `http://localhost:8000/api/v1`. Copy
+`.env.example` to `.env.local` and adjust `VITE_API_BASE_URL` and
+`VITE_GOOGLE_CLIENT_ID`:
 
 ```bash
 cp .env.example .env.local
 ```
 
-## Autenticação
+## Routes
 
-### Login com e-mail e senha (tela real, funciona já)
+| Path | Screen |
+|---|---|
+| `/login` | E-mail/password and Google login |
+| `/forgot-password`, `/reset-password` | Password recovery (link sent by e-mail) |
+| `/` | Home: last studied deck, daily goal, rating statistics, PDF export |
+| `/decks`, `/decks/new`, `/decks/:deckId` | Deck list, creation and detail (edit, soft delete) |
+| `/decks/:deckId/cards` | Paginated card management |
+| `/decks/:deckId/study` | Study session (FSRS ratings: Again / Hard / Good / Easy) |
+| `/categories`, `/reports`, `/ai-chat` | Placeholders for upcoming milestones |
 
-`/login` tem um formulário de e-mail/senha (POST em `/auth/login/`, via
-`dj_rest_auth.views.LoginView`) que já funciona de ponta a ponta, sem
-depender de nenhuma credencial do Google. Use um dos usuários seedados:
+## Authentication
 
-```bash
-poetry -C django run python manage.py seed_decks --reset
-# ou: make seed
-```
+### E-mail and password
 
-Qualquer usuário seedado (ex.: `seed_ana@seed.local`) tem a senha
-**`anki12345`**. Só login — cadastro de conta nova e vínculo com conta
-Google pelo mesmo e-mail ainda não estão implementados (backlog de
-refinamento, PRD.md 7.1).
-
-### Login com Google (tela real)
-
-`/login` usa o Google Identity Services (fluxo OAuth2 "token client", que
-devolve um `access_token` — não o botão de "Sign In" mais novo, que
-devolve um ID token incompatível com o `GoogleOAuth2Adapter` do backend).
-Depende de `VITE_GOOGLE_CLIENT_ID` (frontend) **e** de
-`GOOGLE_OAUTH_CLIENT_ID`/`GOOGLE_OAUTH_CLIENT_SECRET` reais no
-`django/.env` (backend) — nenhum dos dois está configurado ainda (mesma
-pendência desde a Sprint 1: criar um projeto OAuth no
-[Google Cloud Console](https://console.cloud.google.com/)). Sem isso, a
-tela de login mostra uma mensagem em vez do botão.
-
-A SPA guarda `access` **e** `refresh` token; num 401, tenta renovar
-automaticamente via `/auth/token/refresh/` antes de repetir a chamada — só
-desloga (evento `auth:session-expired`, redireciona pra `/login`) se o
-refresh também falhar. Ver `src/api/client.js`.
-
-### Fluxo manual via shell (alternativa ao login por e-mail/senha)
-
-Com o login por e-mail/senha (acima) isso não é mais necessário no dia a
-dia — mas ainda é útil pra gerar um token sem passar pela tela, ou pra
-testar qualquer usuário sem senha conhecida:
+`/login` posts to `/auth/login/` (`dj_rest_auth.views.LoginView`) and works
+end to end without any Google credentials. Seed some users first:
 
 ```bash
-poetry -C django run python manage.py shell -c "
-from rest_framework_simplejwt.tokens import RefreshToken
-from apps.accounts.models import User
-user = User.objects.get(username='seed_ana')  # ou outro usuário seedado
-token = RefreshToken.for_user(user)
-print('access:', str(token.access_token))
-print('refresh:', str(token))
-"
+make seed   # or: poetry -C django run python manage.py seed_decks --reset
 ```
 
-Copie os dois valores impressos e, no console do navegador (com a SPA
-aberta):
+Every seeded user (e.g. `seed_ana@seed.local`) uses the password defined by
+`SEED_PASSWORD` in `django/.env`.
 
-```js
-localStorage.setItem("anki_generator_access_token", "<access colado aqui>")
-localStorage.setItem("anki_generator_refresh_token", "<refresh colado aqui>")
-```
+### Google
 
-Dê refresh na página. Só colar o `access` também funciona (skip o
-`refresh_token`), mas aí o refresh automático não tem o que usar quando o
-access expirar (1h) — a sessão simplesmente encerra e redireciona pra
-`/login`, em vez de renovar sozinha.
+`/login` uses Google Identity Services with the OAuth2 "token client" flow,
+which returns an `access_token` (the newer "Sign In" button returns an ID
+token that is incompatible with the backend's `GoogleOAuth2Adapter`). It needs
+`VITE_GOOGLE_CLIENT_ID` (frontend) **and** `GOOGLE_OAUTH_CLIENT_ID` /
+`GOOGLE_OAUTH_CLIENT_SECRET` in `django/.env` (backend). Without them the
+login screen shows a hint instead of the button.
 
-Pra ter dados reais na Home (decks/cards/reviews), rode o seed antes:
+### Session handling
+
+The SPA stores both the `access` and `refresh` tokens. On a 401 it renews
+via `/auth/token/refresh/` and retries the original call once; it only logs
+out (`auth:session-expired` event, redirect to `/login`) if the refresh also
+fails. Concurrent 401s share a single refresh request. See
+`src/api/client.js`.
+
+## Quality and tests
+
+Vitest + React Testing Library + jsdom:
 
 ```bash
-poetry -C django run python manage.py seed_decks --reset
-# ou: make seed
-```
-
-## Qualidade e testes
-
-A Sprint 4 introduziu a fundação mínima com Vitest, React Testing Library e
-jsdom. A suíte cobre o fallback global de erro, o comportamento responsivo da
-sidebar e a exportação PDF sob demanda:
-
-```bash
-npm test             # execução única
-npm run test:watch   # modo interativo durante desenvolvimento
+npm test             # single run
+npm run test:watch   # watch mode
 npm run lint
 npm run build
 ```
 
-O layout usa um breakpoint de tablet em `1024px`: na ausência de uma
-preferência manual, a sidebar recolhe automaticamente. Uma escolha feita pelo
-usuário continua persistida no `localStorage` e prevalece sobre o breakpoint.
-Layout real continua sendo validado no navegador, pois jsdom não calcula
-geometria CSS.
+The layout uses a tablet breakpoint at `1024px`: without a manual preference,
+the sidebar collapses automatically. A user choice is persisted in
+`localStorage` and wins over the breakpoint.
 
-## Tokens de design
+## Design tokens
 
-`src/tokens/` — `tokens.js`/`tokens.css` (valores), `AUDIT.md` (de onde
-cada valor veio, extraído de `refs/Ashley_files/style.css`), `VISUAL_AUDIT.md`
-(checklist de consistência executado contra o código).
+`src/tokens/` holds `tokens.js` / `tokens.css` (values), `AUDIT.md` (where
+each value comes from) and `VISUAL_AUDIT.md` (the consistency checklist run
+against the code).

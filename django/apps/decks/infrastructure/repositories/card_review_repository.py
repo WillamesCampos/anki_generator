@@ -1,7 +1,7 @@
 """
-Implementação MongoDB do CardReviewRepository — um documento por evento de
-revisão, owner_id obrigatório (ver D1/D5 em
-openspec/changes/sprint-2-decks-cards/design.md).
+MongoDB implementation of CardReviewRepository — one document per review
+event, owner_id required (see the "Architecture decisions" section in
+PRD.md).
 """
 
 import uuid
@@ -17,7 +17,7 @@ from apps.decks.infrastructure.schemas import CardReviewSchema, uuid_to_object_i
 
 
 class CardReviewRepository(ICardReviewRepository):
-    """Implementação MongoDB do CardReviewRepository."""
+    """MongoDB implementation of CardReviewRepository."""
 
     def __init__(self):
         self._collection_name = "card_reviews"
@@ -80,11 +80,11 @@ class CardReviewRepository(ICardReviewRepository):
             raise RepositoryError(f"Failed to find reviews by owner: {e}")
 
     def get_deck_statistics(self, owner_id: str, deck_id: uuid.UUID) -> Dict[str, Any]:
-        """Agrega avaliações do histórico ativo sem materializar CardReview.
+        """Aggregate the active review history without materializing CardReview.
 
-        O ``$lookup`` restringe a agregação aos cards ainda ativos do mesmo
-        owner/deck. O histórico de um card soft-deletado continua preservado,
-        mas deixa de participar das estatísticas, conforme a Sprint 6.
+        The ``$lookup`` limits the aggregation to cards of the same owner/deck
+        that are still active. A soft-deleted card's history is preserved but
+        no longer counts toward statistics.
         """
         try:
             collection = self._get_collection()

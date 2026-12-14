@@ -1,16 +1,14 @@
 """
-Emissão de JWT de serviço para chamadas Django -> microsserviços (Sprint 5,
-`autenticacao-service-to-service-jwt`). Ver D4 em
-openspec/changes/sprint-5-fundacoes-transversais/design.md.
+Service JWT issuing for Django -> microservice calls.
 
-Cada par emissor/verificador tem seu próprio conjunto de chaves — hoje só
-existe o par Django -> document-generator. As chaves nunca são o
-`DJANGO_SECRET_KEY`/`SIMPLE_JWT` de usuário: são um segredo à parte, só
-compartilhado entre os dois lados desse canal específico
-(`SERVICE_JWT_KEYS`/`SERVICE_JWT_ACTIVE_KID`, ver core/settings/base.py).
+Each issuer/verifier pair has its own key set — today only Django ->
+document-generator exists. The keys are never the user-facing
+`DJANGO_SECRET_KEY`/`SIMPLE_JWT`: they are a separate secret shared only by
+the two ends of this channel (`SERVICE_JWT_KEYS`/`SERVICE_JWT_ACTIVE_KID`,
+see core/settings/base.py).
 
-Verificação é sempre local do lado de quem recebe (sem round-trip de volta
-pro Django) — por isso não existe aqui uma função "verify", só emissão.
+Verification always happens locally on the receiving side (no round-trip
+back to Django), which is why this module only issues tokens.
 """
 
 import time
@@ -25,19 +23,19 @@ TOKEN_TTL_SECONDS = 60
 
 def mint_service_token(audience: str) -> str:
     """
-    Gera um JWT de serviço (HS256) de curta duração, assinado com a chave
-    ativa (`SERVICE_JWT_ACTIVE_KID`) — mintado na hora de cada chamada, não
-    cacheado (a expiração curta só é segura porque não existe reuso).
+    Mint a short-lived service JWT (HS256) signed with the active key
+    (`SERVICE_JWT_ACTIVE_KID`). Minted per call and never cached — the short
+    expiry is only safe because tokens are never reused.
 
     Args:
-        audience: nome do serviço de destino (claim `aud`), ex.:
-            "document-generator". O verificador rejeita tokens cujo `aud`
-            não seja o próprio nome dele.
+        audience: target service name (`aud` claim), e.g.
+            "document-generator". The verifier rejects tokens whose `aud`
+            is not its own name.
 
     Raises:
-        ImproperlyConfigured: se `SERVICE_JWT_ACTIVE_KID` não tiver uma
-            chave correspondente em `SERVICE_JWT_KEYS` — falha alto e cedo
-            em vez de assinar com um segredo ausente.
+        ImproperlyConfigured: if `SERVICE_JWT_ACTIVE_KID` has no matching
+            key in `SERVICE_JWT_KEYS` — fails loudly and early instead of
+            signing with a missing secret.
     """
     from django.core.exceptions import ImproperlyConfigured
 
@@ -45,8 +43,7 @@ def mint_service_token(audience: str) -> str:
     secret = settings.SERVICE_JWT_KEYS.get(active_kid)
     if not active_kid or not secret:
         raise ImproperlyConfigured(
-            "SERVICE_JWT_ACTIVE_KID precisa apontar para uma chave presente "
-            "em SERVICE_JWT_KEYS."
+            "SERVICE_JWT_ACTIVE_KID must point to a key present in " "SERVICE_JWT_KEYS."
         )
 
     now = int(time.time())

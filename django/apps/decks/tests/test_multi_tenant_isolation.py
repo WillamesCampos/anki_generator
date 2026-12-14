@@ -1,9 +1,8 @@
 """
-`<ponto_critico id="isolamento-multi-tenant">`: mesmo padrão de rigor da
-Sprint 1, mas testado na camada onde ele realmente mora para decks/cards —
-os repositórios Mongo (ver D1 em
-openspec/changes/sprint-2-decks-cards/design.md), não um mixin de
-QuerySet do Django ORM.
+Multi-tenant isolation (critical): the same rigor as the ORM tests, but
+exercised in the layer where it actually lives for decks/cards — the Mongo
+repositories, not a
+Django ORM QuerySet mixin.
 """
 
 import pytest
@@ -27,9 +26,9 @@ from apps.decks.infrastructure.repositories.deck_repository import DeckRepositor
 def _build_card(owner_id, deck_id) -> Card:
     return Card(
         front=Word("network"),
-        back=Translation("rede"),
+        back=Translation("computer network"),
         front_description="The network is down today.",
-        back_description="A rede esta fora do ar hoje.",
+        back_description="The network is down today.",
         owner_id=owner_id,
         deck_id=deck_id,
     )
@@ -49,7 +48,7 @@ def test_deck_cross_tenant_access_is_blocked(owner_a, owner_b):
 def test_category_cross_tenant_access_is_blocked(owner_a, owner_b):
     owner_id_a, owner_id_b = str(owner_a.id), str(owner_b.id)
 
-    category = CategoryRepository().save(Category(name="Trabalho", owner_id=owner_id_a))
+    category = CategoryRepository().save(Category(name="Work", owner_id=owner_id_a))
 
     assert CategoryRepository().find_by_id(category.id, owner_id_a) is not None
     assert CategoryRepository().find_by_id(category.id, owner_id_b) is None

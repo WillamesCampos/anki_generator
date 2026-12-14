@@ -46,7 +46,7 @@ export default function DeckCardsPage() {
         if (!cancelled) setDeck(response);
       })
       .catch((error) => {
-        if (!cancelled) setDeckError(requestError(error, "Não foi possível carregar o deck."));
+        if (!cancelled) setDeckError(requestError(error, "Could not load the deck."));
       })
       .finally(() => {
         if (!cancelled) setDeckLoading(false);
@@ -74,7 +74,7 @@ export default function DeckCardsPage() {
         }
       })
       .catch((error) => {
-        if (!cancelled) setCardsError(requestError(error, "Não foi possível carregar os cards."));
+        if (!cancelled) setCardsError(requestError(error, "Could not load the cards."));
       })
       .finally(() => {
         if (!cancelled) setCardsLoading(false);
@@ -113,14 +113,14 @@ export default function DeckCardsPage() {
         setReloadKey((current) => current + 1);
       }
     } catch (error) {
-      setActionError(requestError(error, "Não foi possível excluir o card."));
+      setActionError(requestError(error, "Could not delete the card."));
       setPendingDeletion(null);
     } finally {
       setDeleting(false);
     }
   }
 
-  if (deckLoading) return <p>Carregando deck…</p>;
+  if (deckLoading) return <p>Loading deck…</p>;
   if (deckError) return <p role="alert">{deckError}</p>;
   if (!deck) return null;
 
@@ -130,23 +130,23 @@ export default function DeckCardsPage() {
     <section className="deck-page deck-detail">
       <header className="deck-page__header">
         <div>
-          <p className="deck-page__eyebrow">Conteúdo do deck</p>
-          <h1 className="deck-page__title">Cards de {deck.title}</h1>
+          <p className="deck-page__eyebrow">Deck content</p>
+          <h1 className="deck-page__title">Cards in {deck.title}</h1>
         </div>
         <Button as={Link} variant="secondary" to={`/decks/${deckId}`}>
-          Voltar ao deck
+          Back to deck
         </Button>
       </header>
 
       {actionError && <p className="deck-detail__error" role="alert">{actionError}</p>}
 
       <section className="deck-detail__create" aria-labelledby="new-card-title">
-        <Card title="Adicionar card">
-          <h2 className="deck-detail__form-title" id="new-card-title">Novo conteúdo</h2>
+        <Card title="Add card">
+          <h2 className="deck-detail__form-title" id="new-card-title">New content</h2>
           <CardForm
             deckId={deckId}
-            ariaLabel="Adicionar card"
-            submitLabel="Adicionar card"
+            ariaLabel="Add card"
+            submitLabel="Add card"
             onSubmit={handleCardCreate}
           />
         </Card>
@@ -155,19 +155,19 @@ export default function DeckCardsPage() {
       <section className="deck-detail__cards" aria-labelledby="cards-title">
         <div className="deck-detail__section-heading">
           <div>
-            <p className="deck-page__eyebrow">Todos os cards</p>
-            <h2 id="cards-title">Lista</h2>
+            <p className="deck-page__eyebrow">All cards</p>
+            <h2 id="cards-title">List</h2>
           </div>
           {!cardsLoading && !cardsError && (
             <p>{cardCount} {cardCount === 1 ? "card" : "cards"}</p>
           )}
         </div>
 
-        {cardsLoading && <p>Carregando cards…</p>}
+        {cardsLoading && <p>Loading cards…</p>}
         {!cardsLoading && cardsError && <p role="alert">{cardsError}</p>}
         {!cardsLoading && !cardsError && cards.length === 0 && (
-          <Card title="Nenhum card por aqui">
-            <p className="deck-detail__empty-text">Este deck ainda não tem cards.</p>
+          <Card title="No cards here">
+            <p className="deck-detail__empty-text">This deck has no cards yet.</p>
           </Card>
         )}
 
@@ -180,8 +180,8 @@ export default function DeckCardsPage() {
                   <CardForm
                     deckId={deckId}
                     initialCard={card}
-                    ariaLabel={`Editar card ${card.front}`}
-                    submitLabel="Salvar card"
+                    ariaLabel={`Edit card ${card.front}`}
+                    submitLabel="Save card"
                     onSubmit={(payload) => handleCardUpdate(card.id, payload)}
                     onCancel={() => setEditingCardId(null)}
                   />
@@ -197,15 +197,15 @@ export default function DeckCardsPage() {
                       <Button
                         variant="secondary"
                         onClick={() => setEditingCardId(card.id)}
-                        aria-label={`Editar card ${card.front}`}
+                        aria-label={`Edit card ${card.front}`}
                       >
-                        Editar
+                        Edit
                       </Button>
                       <Button
                         onClick={() => setPendingDeletion(card)}
-                        aria-label={`Excluir card ${card.front}`}
+                        aria-label={`Delete card ${card.front}`}
                       >
-                        Excluir
+                        Delete
                       </Button>
                     </div>
                   </>
@@ -213,21 +213,21 @@ export default function DeckCardsPage() {
                 </Card>
               ))}
             </div>
-            <nav className="deck-detail__pagination" aria-label="Paginação dos cards">
+            <nav className="deck-detail__pagination" aria-label="Card pagination">
               <Button
                 variant="secondary"
                 onClick={() => setPage((current) => current - 1)}
                 disabled={!previousPage || cardsLoading}
               >
-                Anterior
+                Previous
               </Button>
-              <p aria-live="polite">Página {page} de {totalPages}</p>
+              <p aria-live="polite">Page {page} of {totalPages}</p>
               <Button
                 variant="secondary"
                 onClick={() => setPage((current) => current + 1)}
                 disabled={!nextPage || cardsLoading}
               >
-                Próxima
+                Next
               </Button>
             </nav>
           </>
@@ -236,8 +236,8 @@ export default function DeckCardsPage() {
 
       <ConfirmDialog
         open={Boolean(pendingDeletion)}
-        title="Excluir card"
-        message={`O card “${pendingDeletion?.front ?? ""}” deixará de aparecer neste deck.`}
+        title="Delete card"
+        message={`The card “${pendingDeletion?.front ?? ""}” will no longer appear in this deck.`}
         onConfirm={handleConfirmDeletion}
         onCancel={() => setPendingDeletion(null)}
         loading={deleting}

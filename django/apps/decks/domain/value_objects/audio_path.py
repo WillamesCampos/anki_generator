@@ -1,11 +1,11 @@
 """
-Objeto de Valor AudioPath - Representa o caminho para um arquivo de áudio
+AudioPath value object - the path to an audio file
 
-Características:
-- Imutável
-- Validado (deve ser um caminho válido)
-- Suporta diferentes formatos de áudio
-- Pode ser None (opcional)
+Characteristics:
+- Immutable
+- Validated (must be a valid path)
+- Supports several audio formats
+- May be None (optional)
 """
 
 import os
@@ -18,84 +18,84 @@ from ..exceptions import DomainValidationError
 @dataclass(frozen=True)
 class AudioPath:
     """
-    Objeto de valor que representa o caminho para um arquivo de áudio.
+    Value object representing the path to an audio file.
 
-    Características:
-    - Imutável (frozen=True)
-    - Validado na criação
+    Characteristics:
+    - Immutable (frozen=True)
+    - Validated on creation
     - Suporta diferentes formatos
     """
 
     path: str
 
-    # Formatos de áudio suportados
+    # Supported audio formats
     SUPPORTED_FORMATS = {".mp3", ".wav", ".ogg", ".m4a"}
 
     def __post_init__(self):
         """
-        Valida o caminho do áudio após a criação.
+        Validate the audio path after creation.
         """
         if not self.path or not self.path.strip():
             raise DomainValidationError("Audio path cannot be empty")
 
-        # Normaliza o caminho
+        # Normalize the path
         normalized_path = self.path.strip()
 
-        # Converte para Path para validação
+        # Convert to Path for validation
         path_obj = Path(normalized_path)
 
-        # Verifica se tem extensão
+        # Check that it has an extension
         if not path_obj.suffix:
             raise DomainValidationError("Audio path must have a file extension")
 
-        # Verifica se a extensão é suportada
+        # Check that the extension is supported
         if path_obj.suffix.lower() not in self.SUPPORTED_FORMATS:
             raise DomainValidationError(
                 f"Audio format {path_obj.suffix} is not supported. Supported formats: {self.SUPPORTED_FORMATS}"
             )
 
-        # Define o caminho normalizado
+        # Store the normalized path
         object.__setattr__(self, "path", str(path_obj))
 
     @property
     def filename(self) -> str:
         """
-        Retorna apenas o nome do arquivo.
+        Return just the file name.
         """
         return Path(self.path).name
 
     @property
     def directory(self) -> str:
         """
-        Retorna o diretório do arquivo.
+        Return the file's directory.
         """
         return str(Path(self.path).parent)
 
     @property
     def extension(self) -> str:
         """
-        Retorna a extensão do arquivo.
+        Return the file extension.
         """
         return Path(self.path).suffix.lower()
 
     @property
     def stem(self) -> str:
         """
-        Retorna o nome do arquivo sem a extensão.
+        Return the file name without its extension.
         """
         return Path(self.path).stem
 
     @property
     def exists(self) -> bool:
         """
-        Verifica se o arquivo existe no sistema de arquivos.
+        Check whether the file exists on the file system.
         """
         return Path(self.path).exists()
 
     @property
     def size_bytes(self) -> Optional[int]:
         """
-        Retorna o tamanho do arquivo em bytes, se existir.
+        Return the file size in bytes, if it exists.
         """
         if self.exists:
             return Path(self.path).stat().st_size
@@ -103,39 +103,39 @@ class AudioPath:
 
     def is_mp3(self) -> bool:
         """
-        Verifica se o arquivo é MP3.
+        Check whether the file is an MP3.
         """
         return self.extension == ".mp3"
 
     def is_wav(self) -> bool:
         """
-        Verifica se o arquivo é WAV.
+        Check whether the file is a WAV.
         """
         return self.extension == ".wav"
 
     def is_ogg(self) -> bool:
         """
-        Verifica se o arquivo é OGG.
+        Check whether the file is an OGG.
         """
         return self.extension == ".ogg"
 
     def is_m4a(self) -> bool:
         """
-        Verifica se o arquivo é M4A.
+        Check whether the file is an M4A.
         """
         return self.extension == ".m4a"
 
     def to_anki_format(self) -> str:
         """
-        Converte o caminho para o formato usado pelo Anki.
+        Convert the path to the format Anki uses.
 
-        O Anki espera o caminho no formato: [sound:filename.ext]
+        Anki expects the path in the format: [sound:filename.ext]
         """
         return f"[sound:{self.filename}]"
 
     def to_dict(self) -> dict:
         """
-        Converte para dicionário para serialização.
+        Convert to a dictionary for serialization.
         """
         return {
             "path": self.path,
@@ -150,18 +150,18 @@ class AudioPath:
     @classmethod
     def from_dict(cls, data: dict) -> "AudioPath":
         """
-        Cria um AudioPath a partir de um dicionário.
+        Build an AudioPath from a dictionary.
         """
         return cls(path=data["path"])
 
     @classmethod
     def create_from_filename(cls, filename: str, directory: str = "") -> "AudioPath":
         """
-        Cria um AudioPath a partir de um nome de arquivo e diretório.
+        Build an AudioPath from a file name and directory.
 
         Args:
-            filename: Nome do arquivo (com extensão)
-            directory: Diretório (opcional)
+            filename: File name (with extension)
+            directory: Directory (optional)
 
         Returns:
             AudioPath criado
@@ -181,7 +181,7 @@ class AudioPath:
 
     def __eq__(self, other) -> bool:
         """
-        Comparação baseada no caminho normalizado.
+        Comparison based on the normalized path.
         """
         if not isinstance(other, AudioPath):
             return False
@@ -189,6 +189,6 @@ class AudioPath:
 
     def __hash__(self) -> int:
         """
-        Hash baseado no caminho.
+        Hash based on the path.
         """
         return hash(self.path)

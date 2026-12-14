@@ -4,13 +4,12 @@ from django.db import models
 
 class User(AbstractUser):
     """
-    Model de usuário do projeto — reaproveita o `AbstractUser` nativo do
-    Django, adicionando `email` como chave única de autenticação
-    (`<regra_obrigatoria id="model-usuario">` em PROMPT_REFINADO.md).
+    Project user model — reuses Django's built-in `AbstractUser`, adding
+    `email` as the unique authentication key.
 
-    Login acontece via email (Google OAuth já devolve email, não username),
-    mas o campo `username` continua existindo por compatibilidade com o
-    restante do framework (admin, createsuperuser).
+    Login is by e-mail (Google OAuth returns an e-mail, not a username), but
+    `username` still exists for compatibility with the rest of the framework
+    (admin, createsuperuser).
     """
 
     email = models.EmailField("email address", unique=True)

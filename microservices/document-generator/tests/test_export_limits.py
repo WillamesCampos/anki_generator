@@ -1,5 +1,5 @@
-"""Teto de 100 cards por exportação (Sprint 11, D9): defesa em profundidade
-no `document-generator`, independente da validação feita pelo Django."""
+"""100-card cap per export: defense in depth in `document-generator`,
+independent of Django's validation."""
 
 import uuid
 
@@ -15,9 +15,9 @@ def payload_with(n_cards: int) -> dict:
             {
                 "id": str(uuid.UUID(int=i + 1)),
                 "front": f"card number {i}",
-                "back": "verso",
-                "front_description": "Descrição da frente",
-                "back_description": "Descrição do verso",
+                "back": "back",
+                "front_description": "Front description",
+                "back_description": "Back description",
             }
             for i in range(n_cards)
         ],

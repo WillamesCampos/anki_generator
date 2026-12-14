@@ -1,26 +1,19 @@
 """
-Corrige o `Site` (django.contrib.sites, `SITE_ID=1`) que nunca foi
-configurado desde o Sprint 0/1 — ficava só com o valor default do Django,
-"example.com", literalmente visível no e-mail de recuperação de senha
-(Sprint 9): "Olá da example.com!", assunto "[example.com] ...".
+Fix the `Site` (django.contrib.sites, `SITE_ID=1`), which was left at Django's
+default "example.com" and showed up literally in the password-reset e-mail.
 
-`update_or_create` (não `filter().update()`) de propósito: a linha padrão
-do `Site` não vem de uma migration do `django.contrib.sites` — vem do
-signal `post_migrate` (`create_default_site`, `django/contrib/sites/management.py`),
-que só roda **depois** que todas as migrations do comando `migrate`
-terminam. Nesse momento (durante a migration), a linha `pk=1` ainda pode
-não existir — `filter(pk=1).update(...)` seria um no-op silencioso (não
-afeta zero linhas com erro, só não faz nada), e o signal criaria a linha
-"example.com" logo em seguida, sobrescrevendo a intenção desta migration.
-`update_or_create` garante que a linha já existe com os valores certos
-antes do signal rodar — e o signal, ao ver que já existe uma linha, pula a
-criação do default (checa `if not Site.objects.exists()`).
+`update_or_create` (not `filter().update()`) on purpose: the default `Site`
+row is not created by a migration but by the `post_migrate` signal
+(`create_default_site`), which runs only AFTER all migrations finish. During
+this migration the `pk=1` row may not exist yet, so `filter(pk=1).update()`
+would be a silent no-op and the signal would then create "example.com".
+`update_or_create` ensures the row exists with the right values first; the
+signal then skips creating the default (it checks
+`if not Site.objects.exists()`).
 
-`domain` fica em "localhost:8000" por enquanto — não há domínio próprio
-ainda (PROMPT_REFINADO.md: compra via Cloudflare "sem pressa"). O
-`url_generator` customizado (apps/accounts/serializers.py) não depende
-desse campo pra montar o link do reset — só o texto de rodapé do template
-do allauth usa. Atualizar pra o domínio real quando ele existir.
+`domain` stays "localhost:8000" until a real domain exists. The custom
+`url_generator` (apps/accounts/serializers.py) does not use this field for
+the reset link — only allauth's template footer does.
 """
 
 from django.db import migrations

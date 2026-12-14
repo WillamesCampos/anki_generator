@@ -41,7 +41,7 @@ export default function DeckDetailPage() {
         if (!cancelled) setDeck(response);
       })
       .catch((error) => {
-        if (!cancelled) setDeckError(requestError(error, "Não foi possível carregar o deck."));
+        if (!cancelled) setDeckError(requestError(error, "Could not load the deck."));
       })
       .finally(() => {
         if (!cancelled) setDeckLoading(false);
@@ -66,7 +66,7 @@ export default function DeckDetailPage() {
       })
       .catch(() => {
         if (!cancelled) {
-          setStatisticsError("Não foi possível carregar as estatísticas do deck.");
+          setStatisticsError("Could not load the deck statistics.");
         }
       })
       .finally(() => {
@@ -87,7 +87,7 @@ export default function DeckDetailPage() {
       })
       .catch((error) => {
         if (!cancelled) {
-          setCountError(requestError(error, "Não foi possível carregar a quantidade de cards."));
+          setCountError(requestError(error, "Could not load the card count."));
         }
       })
       .finally(() => {
@@ -113,14 +113,14 @@ export default function DeckDetailPage() {
       await deleteDeck(deckId);
       navigate("/decks");
     } catch (error) {
-      setActionError(requestError(error, "Não foi possível excluir o deck."));
+      setActionError(requestError(error, "Could not delete the deck."));
       setConfirmingDeletion(false);
     } finally {
       setDeleting(false);
     }
   }
 
-  if (deckLoading) return <p>Carregando deck…</p>;
+  if (deckLoading) return <p>Loading deck…</p>;
   if (deckError) return <p role="alert">{deckError}</p>;
   if (!deck) return null;
 
@@ -128,37 +128,37 @@ export default function DeckDetailPage() {
     <section className="deck-page deck-detail">
       <header className="deck-page__header">
         <div>
-          <p className="deck-page__eyebrow">Detalhe do deck</p>
+          <p className="deck-page__eyebrow">Deck details</p>
           <h1 className="deck-page__title">{deck.title}</h1>
         </div>
         <div className="deck-detail__header-actions">
-          <Button as={Link} variant="secondary" to="/decks">Voltar</Button>
-          <Button as={Link} to={`/decks/${deckId}/estudar`}>Estudar</Button>
+          <Button as={Link} variant="secondary" to="/decks">Back</Button>
+          <Button as={Link} to={`/decks/${deckId}/study`}>Study</Button>
           <Button
             variant="secondary"
             onClick={() => setEditingDeck((current) => !current)}
           >
-            {editingDeck ? "Cancelar edição" : "Editar deck"}
+            {editingDeck ? "Cancel editing" : "Edit deck"}
           </Button>
-          <Button onClick={() => setConfirmingDeletion(true)}>Excluir deck</Button>
+          <Button onClick={() => setConfirmingDeletion(true)}>Delete deck</Button>
         </div>
       </header>
 
       {actionError && <p className="deck-detail__error" role="alert">{actionError}</p>}
 
       {editingDeck ? (
-        <Card title="Editar deck">
+        <Card title="Edit deck">
           <DeckForm
             initialDeck={deck}
-            submitLabel="Salvar alterações"
+            submitLabel="Save changes"
             onSubmit={handleDeckUpdate}
           />
         </Card>
       ) : (
-        <Card title="Sobre este deck">
-          <p className="deck-detail__description">{deck.description || "Deck sem descrição."}</p>
+        <Card title="About this deck">
+          <p className="deck-detail__description">{deck.description || "No description."}</p>
           <p className="deck-detail__meta">
-            Meta diária: {deck.daily_review_goal ?? "não definida"}
+            Daily goal: {deck.daily_review_goal ?? "not set"}
           </p>
         </Card>
       )}
@@ -166,14 +166,14 @@ export default function DeckDetailPage() {
       <section className="deck-detail__cards" aria-labelledby="cards-title">
         <div className="deck-detail__section-heading">
           <div>
-            <p className="deck-page__eyebrow">Conteúdo</p>
+            <p className="deck-page__eyebrow">Content</p>
             <h2 id="cards-title">Cards</h2>
           </div>
-          <Button as={Link} to={`/decks/${deckId}/cards`}>Ver todos os cards</Button>
+          <Button as={Link} to={`/decks/${deckId}/cards`}>View all cards</Button>
         </div>
 
-        <Card title="Quantidade de cards">
-          {countLoading && <p>Carregando quantidade…</p>}
+        <Card title="Card count">
+          {countLoading && <p>Loading count…</p>}
           {!countLoading && countError && <p role="alert">{countError}</p>}
           {!countLoading && !countError && (
             <p className="deck-detail__count">
@@ -186,20 +186,20 @@ export default function DeckDetailPage() {
       <section className="deck-detail__statistics" aria-labelledby="statistics-title">
         <div className="deck-detail__section-heading">
           <div>
-            <p className="deck-page__eyebrow">Histórico de estudo</p>
-            <h2 id="statistics-title">Estatísticas</h2>
+            <p className="deck-page__eyebrow">Study history</p>
+            <h2 id="statistics-title">Statistics</h2>
           </div>
         </div>
 
-        <Card title="Classificações do deck">
-          {statisticsLoading && <p>Carregando estatísticas…</p>}
+        <Card title="Deck ratings">
+          {statisticsLoading && <p>Loading statistics…</p>}
           {!statisticsLoading && statisticsError && <p role="alert">{statisticsError}</p>}
           {!statisticsLoading && !statisticsError && (
             <RatingDistributionChart
               distribution={ratingDistribution}
-              ariaLabel="Distribuição das classificações do deck"
+              ariaLabel="Deck rating distribution"
               summaryId="deck-rating-summary"
-              datasetLabel="Revisões por classificação"
+              datasetLabel="Reviews by rating"
             />
           )}
         </Card>
@@ -207,8 +207,8 @@ export default function DeckDetailPage() {
 
       <ConfirmDialog
         open={confirmingDeletion}
-        title="Excluir deck"
-        message={`O deck “${deck.title}” e seus cards deixarão de aparecer na sua lista.`}
+        title="Delete deck"
+        message={`The deck “${deck.title}” and its cards will no longer appear in your list.`}
         onConfirm={handleConfirmDeletion}
         onCancel={() => setConfirmingDeletion(false)}
         loading={deleting}

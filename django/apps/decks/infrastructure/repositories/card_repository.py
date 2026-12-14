@@ -1,11 +1,10 @@
 """
-Implementação MongoDB do CardRepository
+MongoDB implementation of CardRepository
 
-Este módulo implementa a interface ICardRepository usando MongoDB como
-banco de dados, via pymongo (síncrono). Toda operação de leitura/escrita
-exige `owner_id` e embute esse filtro diretamente na query — nunca busca por
-ID e confere o dono depois em Python (ver D1 em
-openspec/changes/sprint-2-decks-cards/design.md).
+Implements the ICardRepository interface on MongoDB, via pymongo
+(synchronous). Every read/write requires `owner_id` and embeds that filter
+directly in the query — it never fetches by ID and checks the owner
+afterwards in Python (see the "Architecture decisions" section in PRD.md).
 """
 
 import uuid
@@ -23,7 +22,7 @@ from apps.decks.infrastructure.schemas import CardSchema, base_filter, uuid_to_o
 
 
 class CardRepository(ICardRepository):
-    """Implementação MongoDB do CardRepository."""
+    """MongoDB implementation of CardRepository."""
 
     def __init__(self):
         self._collection_name = "cards"
@@ -234,7 +233,7 @@ class CardRepository(ICardRepository):
             raise RepositoryError(f"Failed to update card: {e}")
 
     def delete(self, card_id: uuid.UUID, owner_id: str) -> bool:
-        """Soft delete (Sprint 6) — marca `deleted_at`, não remove fisicamente."""
+        """Soft delete — sets `deleted_at`, no physical removal."""
         try:
             collection = self._get_collection()
             now = datetime.now(timezone.utc)
@@ -250,7 +249,7 @@ class CardRepository(ICardRepository):
             raise RepositoryError(f"Failed to delete card: {e}")
 
     def delete_by_deck_id(self, deck_id: uuid.UUID, owner_id: str) -> int:
-        """Soft delete de todos os cards do deck (Sprint 6) — cascade a partir de `DeckRepository.delete()`."""
+        """Soft delete every card in the deck — cascades from `DeckRepository.delete()`."""
         try:
             collection = self._get_collection()
             now = datetime.now(timezone.utc)
@@ -318,7 +317,7 @@ class CardRepository(ICardRepository):
             raise RepositoryError(f"Failed to check if front exists: {e}")
 
     def purge_soft_deleted(self, older_than: datetime) -> int:
-        """Remove fisicamente cards com `deleted_at` anterior a `older_than` — não escopado por `owner_id` (job de manutenção varre todos os donos)."""
+        """Physically remove cards whose `deleted_at` is older than `older_than` — not scoped by `owner_id` (the maintenance job sweeps every owner)."""
         try:
             collection = self._get_collection()
             result = collection.delete_many(

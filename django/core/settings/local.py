@@ -1,26 +1,24 @@
-"""Settings de desenvolvimento local."""
+"""Local development settings."""
 
 from .base import *  # noqa: F401,F403
 
 DEBUG = True
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0"]
 
-# SPA (Sprint 3) roda em origem separada (Vite, porta 5173) — sem isso o
-# navegador bloqueia a SPA de ler a resposta da API, mesmo com JWT válido.
+# The SPA runs on a separate origin (Vite, port 5173); without this the
+# browser blocks it from reading API responses, even with a valid JWT.
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
-    # :4173 é o "vite preview" (build de produção servido localmente) — não é
-    # o fluxo padrão (`make frontend-dev`, :5173), mas liberado também para
-    # permitir testar o build real sem precisar editar isso na hora.
+    # :4173 is `vite preview` (production build served locally), allowed so
+    # the real build can be tested without editing this file.
     "http://localhost:4173",
     "http://127.0.0.1:4173",
 ]
 
-# Habilita o comando de seed (Sprint 2) e demais ferramentas de desenvolvimento.
+# Enables the seed command and other development tooling.
 DEMO_DATA_ENABLED = True
 
-# E-mail (recuperação de senha, PRD.md §7.1): backend de console em dev —
-# imprime o e-mail no terminal em vez de enviar de verdade. Não depende de
-# conta no Resend nem de domínio próprio pra testar o fluxo localmente.
+# E-mail (password reset): console backend in dev — prints the e-mail to the
+# terminal instead of sending it, so the flow works without a Resend account.
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"

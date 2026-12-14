@@ -1,199 +1,128 @@
 <div align="center">
-    <img width="800" alt="Anki Generator — Flashcards inteligentes. Aprendizado que evolui." src="./docs/assets/anki-generator-banner.png" />
+  <img width="800" alt="Anki Generator — Smart flashcards. Learning that evolves." src="./docs/assets/anki-generator-banner.png" />
+
+  [![CI](https://github.com/WillamesCampos/anki_generator/actions/workflows/ci.yml/badge.svg)](https://github.com/WillamesCampos/anki_generator/actions/workflows/ci.yml)
+  [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
+  [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://github.com/pre-commit/pre-commit)
 </div>
 
-# 🎴 Anki Generator
+# Anki Generator
 
-[![CI](https://github.com/WillamesCampos/anki_generator/actions/workflows/ci.yml/badge.svg)](https://github.com/WillamesCampos/anki_generator/actions/workflows/ci.yml)
-[![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
-[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://github.com/pre-commit/pre-commit)
+A flashcard platform inspired by Anki: decks, cards and **FSRS spaced repetition**,
+with an AI agent for study feedback and card suggestions, WhatsApp reminders,
+weekly PDF reports and export to Anki's native `.apkg` format.
 
-Plataforma de flashcards inspirada no Anki, com um agente de IA que dá feedback de estudo, sugere novos cards/decks, envia lembretes via WhatsApp e gera relatórios periódicos de desempenho em PDF.
+The project is a production-style monorepo: a multi-tenant Django API, FastAPI
+microservices, async workers and a React SPA, all running under Docker Compose
+and gated by CI.
 
-> A partir da **Sprint 0**, a arquitetura mudou drasticamente em relação às versões anteriores deste README: o projeto passou de um monólito FastAPI/Flask incompleto para Django como backend principal + microsserviços FastAPI satélites. Veja o porquê e o histórico completo das decisões em [PROMPT_REFINADO.md](./PROMPT_REFINADO.md).
+## Highlights
 
-## 📖 Documentação de referência
+- **Multi-tenant by construction.** Every MongoDB repository method requires an `owner_id` that is embedded in the query itself, so it cannot be forgotten. Tenant isolation is covered by tests against real databases.
+- **Secure auth.** JWT with a Redis-backed refresh-token blocklist (instant logout), Google OAuth, password reset by e-mail, group-based permissions and 10 req/s rate limiting.
+- **Service-to-service JWT.** Django signs short-lived HS256 tokens that the FastAPI services verify locally, with zero-downtime key rotation via `kid`.
+- **Spaced repetition.** FSRS, the same algorithm Anki uses, with per-deck statistics computed by MongoDB aggregation pipelines.
+- **Resilient async export.** Anki `.apkg` exports run in Celery, are cached by a content hash, stored in a private S3 bucket and downloaded through presigned URLs. Calls to the microservice go through exponential retry inside a Redis-backed circuit breaker, validated by simulating a real outage.
+- **Data lifecycle.** Soft delete with a 7-day retention window, purged daily by a Celery Beat job.
+- **Delivery pipeline.** GitHub Actions runs lint, backend tests against real Postgres/MongoDB/Redis, frontend tests and a mandatory changelog check. SemVer tags publish Docker images to GHCR.
 
-Este README é só uma porta de entrada. As fontes de verdade do projeto são:
-
-- **[PROMPT_REFINADO.md](./PROMPT_REFINADO.md)** — especificação técnica mandatória: regras de arquitetura, decisões já tomadas (`<decisoes_resolvidas>`) e ainda pendentes (`<decisoes_pendentes>`). Qualquer dúvida de "como isso deve ser implementado" começa aqui.
-- **[PRD.md](./PRD.md)** — roadmap do produto em sprints (checklist), da fundação até a última feature.
-- **[design_system/design-system.html](./design_system/design-system.html)** — fonte única de verdade visual (cores, tipografia, componentes) para todo o frontend.
-- **`openspec/changes/`** — propostas de arquitetura em formato spec-driven (proposal/design/specs/tasks), usadas para planejar e executar mudanças estruturais como a da Sprint 0.
-
-## 🏗️ Arquitetura
+## Architecture
 
 ```mermaid
-flowchart TB
-    subgraph Client["Cliente"]
-        SPA["SPA React (Vite)"]
+flowchart LR
+    SPA["React SPA<br/>(Vite)"] -->|"REST /api/v1"| API
+
+    subgraph Django["Django + DRF"]
+        API["accounts · decks<br/>JWT · OAuth · FSRS"]
     end
 
-    subgraph DjangoApp["Django + DRF (django/)"]
-        Auth["apps.accounts\nJWT + Google OAuth"]
-        Decks["apps.decks\nDeck / Category / Card / CardReview"]
-    end
-
-    subgraph Data["Bancos"]
-        PG[("PostgreSQL\nauth / Permission / Group")]
-        Mongo[("MongoDB\ndecks / cards / categories / card_reviews")]
-        Redis[("Redis\ncache / JWT blocklist / throttle")]
-    end
-
-    subgraph Micro["Microsserviços FastAPI (microservices/)"]
-        DocGen["document-generator\n.apkg + PDF — Sprint 11"]
-    end
-
-    SPA -->|"REST /api/v1/..."| Auth
-    SPA -->|"REST /api/v1/..."| Decks
-    Auth --> PG
-    Auth --> Redis
-    Decks --> Mongo
-    DjangoApp -.->|"chamada HTTP versionada — Sprint 11"| DocGen
+    API --> PG[("PostgreSQL<br/>users · groups")]
+    API --> Mongo[("MongoDB<br/>decks · cards · reviews")]
+    API --> Redis[("Redis<br/>cache · JWT blocklist · throttle")]
+    API -->|"tasks"| MQ[["RabbitMQ"]] --> Worker["Celery worker + beat"]
+    Worker -->|"service JWT · retry + breaker"| DocGen["document-generator<br/>(FastAPI · .apkg / PDF)"]
+    Worker -->|".apkg"| S3[("S3<br/>private exports")]
+    Worker -.->|"planned"| AI["AI agent<br/>(FastAPI · LangGraph)"]
+    Worker -.->|"planned"| WA["WhatsApp<br/>(FastAPI · Evolution API)"]
 ```
 
-Estrutura de pastas: cada unidade implantável é uma pasta própria na raiz — `django/` (o backend principal), `microservices/<nome>/` (cada microsserviço FastAPI, um por pasta) e `frontend/` (SPA React, Sprint 3). `docker-compose.yml` e `Makefile` ficam na raiz e orquestram todas elas.
-
-- **Backend principal**: Django + DRF, multi-tenant, URLs versionadas (`/api/v1/`).
-- **Autenticação**: JWT (`simplejwt`) com refresh token revogável via blocklist no Redis + login Google OAuth (`django-allauth` + `dj-rest-auth`) + recuperação de senha por e-mail (Resend) — `django/apps/accounts/`. Multi-tenant = isolamento por usuário (`TenantOwnedModel`), sem entidade `Organization` separada.
-- **Domínio de deck/card**: `django/apps/decks/` — entities (`Deck`/`Category`/`Card`/`CardReview`), value objects e repositórios Mongo (via `pymongo`, síncrono). Isolamento multi-tenant aqui é `owner_id` obrigatório embutido em toda query do repositório (mecanismo próprio, já que não há ORM do Django sobre Mongo). CRUD via Generic Views do DRF com serializers manuais; repetição espaçada via FSRS (pacote `fsrs`).
-- **Frontend**: `frontend/` — SPA React (Vite), consumindo a API do Django. Tokens de design extraídos por auditoria real de `refs/Ashley_files/style.css` (ver `frontend/src/tokens/`), não importados diretamente — o `design_system/design-system.html` documenta um template comercial de portfólio, não um design system de app pronto. Home dashboard responsiva para tablet, login por e-mail/senha ou Google, recuperação de senha, tela de estudo por deck (revisar card e avaliar `again`/`hard`/`good`/`easy`), gráfico Chart.js com exportação PDF sob demanda e fallback global de erro. Superfície global de `Card` (borda preta 2 px + sombra deslocada, "contraste expressivo") e `RatingDistributionChart` compartilhado entre Home e detalhe do deck; navegação lateral com ícones `lucide-react`. A fundação de testes usa Vitest + React Testing Library.
-- **Microsserviço de documentos**: `microservices/document-generator/` — FastAPI, gera `.apkg` (genanki + gTTS) e relatórios PDF.
-- **Mensageria**: RabbitMQ (broker do Celery) + Redis (result backend/cache).
-- **Deploy real**: VPS (Docker Compose) — não AWS. A AWS é usada só para S3: o bucket do frontend estático e (a partir da Sprint 11) o bucket privado de exportações `.apkg`.
-- **Observabilidade**: logs estruturados → Prometheus/Grafana → node_exporter → exporter RabbitMQ/Celery (ordem de instrumentação já decidida, ver PROMPT_REFINADO.md).
-
-## 🛠️ Stack
-
-| Camada | Tecnologia |
+| Folder | What lives there |
 |---|---|
-| Backend principal | Django 6 + Django REST Framework, Python 3.13, Poetry |
-| Autenticação | JWT (`djangorestframework-simplejwt`) + Google OAuth (`django-allauth` + `dj-rest-auth`) |
-| E-mail transacional | Resend (SMTP) — console backend em dev, recuperação de senha em produção |
-| Repetição espaçada | FSRS (pacote `fsrs`) |
-| Testes | pytest + pytest-django |
-| Microsserviços | FastAPI, `venv`/`requirements.txt` por serviço |
-| Banco relacional | PostgreSQL (auth/permissions do Django) |
-| Banco de domínio | MongoDB (decks/cards/categorias/reviews), via `pymongo` |
-| Fila/assíncrono | Celery + RabbitMQ + Redis |
-| Frontend | React + Vite (SPA estática, hospedada em S3), `react-router`, Chart.js + `jsPDF`, `lucide-react` (ícones) |
-| Deploy | Docker Compose numa VPS |
+| `django/` | Main API: `apps/accounts` (auth, tenancy, auditing) and `apps/decks` (domain entities, repositories, FSRS scheduling, statistics) |
+| `microservices/document-generator/` | FastAPI service that builds `.apkg` decks (genanki + gTTS audio) and PDFs |
+| `frontend/` | React SPA: dashboard, deck and card management, study sessions, charts with PDF export |
 
-## 🚀 Como rodar localmente
+## Tech stack
 
-### Pré-requisitos
-- Python 3.13 (via `pyenv`, já pinado em `.python-version`)
-- Poetry
-- Docker + Docker Compose
-
-### Passo a passo
-
-1. **Instale as dependências do Django**
-   ```bash
-   poetry -C django install
-   ```
-
-2. **Configure as variáveis de ambiente**
-   ```bash
-   cp django/config.example.env django/.env
-   cp microservices/document-generator/config.example.env microservices/document-generator/.env
-   ```
-   Gere uma `DJANGO_SECRET_KEY` real e coloque no `django/.env`:
-   ```bash
-   poetry -C django run python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
-   ```
-   Pra login com Google funcionar de ponta a ponta, preencha também `GOOGLE_OAUTH_CLIENT_ID`/`GOOGLE_OAUTH_CLIENT_SECRET` no `django/.env` com credenciais reais de um projeto OAuth no [Google Cloud Console](https://console.cloud.google.com/) — sem isso, o restante do backend funciona normalmente, só o endpoint `/api/v1/auth/google/` não completa o handshake.
-
-3. **Suba a stack completa** (Django, Postgres, MongoDB, Redis, RabbitMQ, Celery worker + beat, document-generator)
-   ```bash
-   make up
-   ```
-   Django fica em `http://localhost:8000`, o document-generator em `http://localhost:8001`.
-
-4. **Rode as migrations** (o container `web` já roda `migrate` automaticamente no entrypoint; para rodar manualmente fora do container)
-   ```bash
-   make migrate
-   ```
-
-5. **Health checks**
-   ```bash
-   curl http://localhost:8000/api/v1/health/
-   curl http://localhost:8001/document-generator/v1/health/
-   ```
-
-6. **Frontend** (opcional, Sprint 3+)
-   ```bash
-   make frontend-install
-   make frontend-dev
-   ```
-   Abre em `http://localhost:5173`. Use um usuário seedado para o login por e-mail/senha; detalhes e fluxo JWT manual alternativo estão em `frontend/README.md`.
-
-### Comandos úteis (`Makefile`)
-
-| Comando | O que faz |
+| Layer | Technology |
 |---|---|
-| `make up` / `make down` | Sobe/derruba a stack via Docker Compose |
-| `make logs` | Segue os logs de todos os serviços |
-| `make migrate` / `make makemigrations` | Migrations do Django |
-| `make run` | Roda o Django fora de container (`runserver`) |
-| `make test` | Suíte pytest do backend (`apps/`) |
-| `make frontend-install` / `make frontend-dev` / `make frontend-test` / `make frontend-build` / `make frontend-lint` | SPA React (`frontend/`) |
-| `make patch` / `make minor` / `make major` | Cria e envia uma tag SemVer (`vX.Y.Z`) a partir da última tag existente, disparando o build/publicação das imagens Docker no GHCR (ver `.github/workflows/release.yml`). Exige working tree limpa, HEAD sincronizado com `origin/main` e `CHANGELOG.md` atualizado desde a última tag. |
+| Backend | Python 3.13, Django 6, Django REST Framework, Poetry |
+| Auth | `djangorestframework-simplejwt`, `django-allauth` + `dj-rest-auth` (Google OAuth), Resend (transactional e-mail) |
+| Microservices | FastAPI, genanki, gTTS, reportlab |
+| Data | PostgreSQL, MongoDB (`pymongo`), Redis |
+| Async and resilience | Celery, Celery Beat, RabbitMQ, tenacity, pybreaker |
+| Storage | AWS S3 (boto3), `moto` as a local S3 |
+| Frontend | React, Vite, React Router, Chart.js, jsPDF, lucide-react |
+| Quality | pytest, pytest-django, moto, Vitest, React Testing Library, black, ESLint, pre-commit |
+| Delivery | Docker Compose, GitHub Actions, GHCR |
 
-## 🧪 Testes
+## Getting started
+
+**Requirements:** Python 3.13, Poetry, Node.js 20+, Docker and Docker Compose.
 
 ```bash
-# Suíte pytest completa do backend — requer Postgres + Redis + MongoDB rodando (`make up`)
-make test
-# equivalente a: poetry -C django run pytest apps/
+# 1. Configuration
+cp django/config.example.env django/.env
+cp microservices/document-generator/config.example.env microservices/document-generator/.env
+# set DJANGO_SECRET_KEY and SEED_PASSWORD in django/.env (Google OAuth keys are optional)
 
-# Teste de integração MongoDB (script standalone, à parte do pytest — requer `make up` rodando, ao menos o serviço mongo)
-poetry -C django run python -m apps.decks.tests.test_mongodb_integration
+# 2. Start the stack: Django, Postgres, MongoDB, Redis, RabbitMQ, Celery, document-generator
+make up
 
-# Fundação de testes frontend (Vitest + React Testing Library)
-make frontend-test
+# 3. Demo data: several users, decks, cards and review history
+make seed
 
-# Popular o banco com dados de desenvolvimento (múltiplos usuários/decks/categorias/cards/reviews)
-poetry -C django run python manage.py seed_decks        # --reset para recriar do zero
+# 4. Frontend at http://localhost:5173
+make frontend-install && make frontend-dev
 ```
 
-## 🎯 Roadmap
+To try the Anki export locally, start the fake S3 with
+`docker compose --profile s3-local up -d s3-local s3-local-init` and fill in the
+`AWS_*` variables as shown in `django/config.example.env`;
+`python manage.py check_export_storage` validates the setup.
 
-Roadmap completo, em sprints, com checklist detalhado: **[PRD.md](./PRD.md)**.
+Health checks: `curl localhost:8000/api/v1/health/` and
+`curl localhost:8001/document-generator/v1/health/`. Frontend details live in
+[`frontend/README.md`](frontend/README.md).
 
-- [x] Sprint 0 — Fundação de arquitetura (Django + domínio consolidado + Docker Compose + microsserviço de documentos)
-- [x] Sprint 1 — Autenticação & multi-tenant
-- [x] Sprint 2 — Decks & Cards (domínio core)
-- [x] Sprint 3 — Frontend base & home dashboard (login Google + e-mail/senha, refresh de token adicionados ao escopo)
-- [x] Sprint 4 — Robustecimento do frontend (responsividade tablet, error boundary, code-splitting, favicon, consistência de estilo e fundação mínima de testes)
-- [x] Sprint 5 — Fundações transversais: auditoria & permissões (campos `created_by`/`updated_by` + grupo/permissão real + autenticação service-to-service via JWT com o `document-generator`)
-- [x] Sprint 6 — Ciclo de vida de Deck/Card (edição, soft delete com retenção de 7 dias em Deck/Card/Category, meta por deck)
-- [x] Sprint 7 — Gerenciamento de Decks & Cards no frontend (tela `/decks` real, criar/editar/excluir deck e card, categorias)
-- [x] Sprint 8 — Pipeline de testes & CI/CD (lint + testes de backend/frontend, GitHub Actions, gate em PR e em merge na main)
-- [x] Sprint 9 — Tela de estudo (revisar card, avaliar again/hard/good/easy, por deck) + recuperação de senha por e-mail (Resend) + identidade visual (Card/gráfico globais, ícones Lucide na navegação)
-- [x] Sprint 10 — Estatísticas por deck (endpoint dedicado; dropdown na Home descartado — ver CHANGELOG)
-- [ ] Sprint 11 — Exportação Anki & microsserviço de documentos (integração completa)
-- [ ] Sprint 12 — UI de exportação Anki (botão, polling, download, notificação in-app) , página de cadastro com storytelling e pendências de conta (Google OAuth real, vínculo Google/e-mail, verificação de e-mail)
-- [ ] Sprint 13 — Agente de IA (LangChain/LangGraph)
-- [ ] Sprint 14 — Notificações WhatsApp (Evolution API)
-- [ ] Sprint 15 — Relatório semanal por e-mail
-- [ ] Sprint 16 — Deploy real (VPS + S3 + domínio)
-- [ ] Sprint 17 — Observabilidade
-- [ ] Sprint 18 — Hardening & revisão final
+## Common commands
 
-## 🤝 Contribuindo
+| Command | Description |
+|---|---|
+| `make up` / `make down` / `make logs` | Start, stop and follow the Docker Compose stack |
+| `make migrate` / `make makemigrations` | Django migrations |
+| `make seed` | Reset and load demo data (refuses to run outside `DEBUG`) |
+| `make test` | Backend test suite (needs Postgres, MongoDB and Redis running) |
+| `make frontend-test` / `make frontend-lint` / `make frontend-build` | Frontend checks and build |
+| `make patch` / `make minor` / `make major` | Tag a SemVer release, which publishes Docker images to GHCR |
 
-Este é um projeto de portfólio/estudo. Sinta-se à vontade para sugerir melhorias ou reportar issues.
+## Roadmap
 
-## 📝 Licença
+Sprints 0–11 are done: architecture, auth and multi-tenancy, the core domain,
+the SPA, permissions, data lifecycle, CI, the study experience and the Anki
+export API. Next up:
 
-Este projeto é de uso pessoal/educacional.
+- [ ] **Export UI, sign-up and account:** export button with async status, e-mail sign-up, account linking
+- [ ] **AI agent** (LangChain / LangGraph): daily feedback and card suggestions, with a closed domain and prompt-injection defenses
+- [ ] **WhatsApp reminders** through the Evolution API
+- [ ] **Weekly PDF report** by e-mail
+- [ ] **Production deployment:** VPS + S3 + domain
+- [ ] **Observability:** structured logs, Prometheus, Grafana
+- [ ] **Hardening:** idempotency and a final security review
 
-## 👤 Autor
+Requirements, architecture decisions and the detailed plan are in [PRD.md](PRD.md).
+Release history is in [CHANGELOG.md](CHANGELOG.md).
 
-**Willames Campos**
-- Email: willwjccampos@gmail.com
+## Author
 
----
-
-**Desenvolvido com foco em arquitetura orientada a eventos, multi-tenant e aprendizado guiado de cloud/DevOps.**
+**Willames Campos** · [GitHub](https://github.com/WillamesCampos) · willwjccampos@gmail.com

@@ -1,4 +1,4 @@
-const RATING_LABELS = { again: "Errou", hard: "Difícil", good: "Bom", easy: "Fácil" };
+const RATING_LABELS = { again: "Again", hard: "Hard", good: "Good", easy: "Easy" };
 const RATING_ORDER = ["again", "hard", "good", "easy"];
 
 export function computeRatingDistribution(reviews) {

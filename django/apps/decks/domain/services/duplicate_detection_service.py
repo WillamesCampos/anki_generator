@@ -1,9 +1,9 @@
 """
-Serviço de Detecção de Duplicatas
+Duplicate Detection Service
 
-Este serviço de domínio é responsável por detectar cards duplicados ou muito similares.
-Ele implementa algoritmos de similaridade e regras de negócio para identificar
-possíveis duplicatas no sistema.
+This domain service detects duplicate or very similar cards.
+It implements similarity algorithms and business rules to identify
+potential duplicates in the system.
 """
 
 from typing import List, Tuple
@@ -16,21 +16,21 @@ from ..repositories.icard_repository import ICardRepository
 
 class DuplicateDetectionService:
     """
-    Serviço para detecção de duplicatas entre cards.
+    Service that detects duplicates between cards.
 
-    Este serviço implementa diferentes estratégias para detectar cards similares:
-    - Comparação exata de palavras
+    It implements several strategies to detect similar cards:
+    - Exact word comparison
     - Similaridade textual (difflib)
-    - Análise de contexto
-    - Verificação de traduções similares
+    - Context analysis
+    - Similar-translation checks
     """
 
     def __init__(self, card_repository: ICardRepository):
         """
-        Inicializa o serviço com o repositório de cards.
+        Initialize the service with the card repository.
 
         Args:
-            card_repository: Repositório para buscar cards existentes
+            card_repository: Repository used to fetch existing cards
         """
         self.card_repository = card_repository
 
@@ -38,30 +38,30 @@ class DuplicateDetectionService:
         self, card: Card, similarity_threshold: float = 0.8
     ) -> List[Tuple[Card, float]]:
         """
-        Busca cards duplicados ou similares para um card específico, dentro
-        do mesmo owner (isolamento multi-tenant — card.owner_id já identifica
-        o dono, ver D1 em openspec/changes/sprint-2-decks-cards/design.md).
+        Find duplicate or similar cards for a given card, within the same
+        owner (multi-tenant isolation — card.owner_id already identifies the
+        owner).
 
         Args:
-            card: Card para verificar duplicatas
-            similarity_threshold: Limiar de similaridade (0.0 a 1.0)
+            card: Card to check for duplicates
+            similarity_threshold: Similarity threshold (0.0 to 1.0)
 
         Returns:
-            Lista de tuplas (card_duplicado, score_similaridade)
+            List of (duplicate_card, similarity_score) tuples
         """
         duplicates = []
 
-        # Busca cards existentes no mesmo deck
+        # Fetch existing cards in the same deck
         if card.deck_id:
             existing_cards = self.card_repository.find_by_deck_id(
                 card.deck_id, card.owner_id
             )
         else:
-            # Se não tem deck_id, busca todos os cards do mesmo owner
+            # Without a deck_id, fetch every card of the same owner
             existing_cards = self._get_all_cards(card.owner_id)
 
         for existing_card in existing_cards:
-            # Não compara com o próprio card
+            # Do not compare the card with itself
             if existing_card.id == card.id:
                 continue
 
@@ -70,7 +70,7 @@ class DuplicateDetectionService:
             if similarity_score >= similarity_threshold:
                 duplicates.append((existing_card, similarity_score))
 
-        # Ordena por score de similaridade (maior primeiro)
+        # Sort by similarity score (highest first)
         duplicates.sort(key=lambda x: x[1], reverse=True)
 
         return duplicates
@@ -79,15 +79,15 @@ class DuplicateDetectionService:
         self, front: str, owner_id: str, deck_id: str = None
     ) -> List[Card]:
         """
-        Busca duplicatas exatas de uma palavra, dentro do owner especificado.
+        Find exact duplicates of a word within the given owner.
 
         Args:
-            front: Frente para verificar
-            owner_id: dono dos cards (isolamento multi-tenant)
+            front: Front to check
+            owner_id: card owner (multi-tenant isolation)
             deck_id: ID do deck (opcional)
 
         Returns:
-            Lista de cards com a mesma palavra
+            Cards with the same word
         """
         return self.card_repository.find_by_front(front, owner_id)
 
@@ -95,16 +95,16 @@ class DuplicateDetectionService:
         self, front: str, owner_id: str, similarity_threshold: float = 0.7
     ) -> List[Tuple[Card, float]]:
         """
-        Busca palavras similares usando algoritmos de similaridade, dentro
-        do owner especificado.
+        Find similar words using similarity algorithms, within the
+        given owner.
 
         Args:
-            front: Frente para comparar
-            owner_id: dono dos cards (isolamento multi-tenant)
-            similarity_threshold: Limiar de similaridade
+            front: Front to compare
+            owner_id: card owner (multi-tenant isolation)
+            similarity_threshold: Similarity threshold
 
         Returns:
-            Lista de tuplas (card, score_similaridade)
+            List of (card, similarity_score) tuples
         """
         all_cards = self._get_all_cards(owner_id)
         similar_cards = []
@@ -122,38 +122,38 @@ class DuplicateDetectionService:
             if similarity >= similarity_threshold:
                 similar_cards.append((card, similarity))
 
-        # Ordena por score de similaridade
+        # Sort by similarity score
         similar_cards.sort(key=lambda x: x[1], reverse=True)
 
         return similar_cards
 
     def _calculate_similarity(self, card1: Card, card2: Card) -> float:
         """
-        Calcula a similaridade entre dois cards.
+        Compute the similarity between two cards.
 
-        Usa múltiplos critérios:
-        - Similaridade da palavra (peso 0.6)
-        - Similaridade da tradução (peso 0.3)
-        - Similaridade do exemplo (peso 0.1)
+        Uses multiple criteria:
+        - Word similarity (weight 0.6)
+        - Translation similarity (weight 0.3)
+        - Example similarity (weight 0.1)
 
         Args:
             card1: Primeiro card
             card2: Segundo card
 
         Returns:
-            Score de similaridade (0.0 a 1.0)
+            Similarity score (0.0 to 1.0)
         """
-        # Similaridade da palavra
+        # Word similarity
         front_similarity = SequenceMatcher(
             None, card1.front.normalized, card2.front.normalized
         ).ratio()
 
-        # Similaridade da tradução
+        # Translation similarity
         back_similarity = SequenceMatcher(
             None, card1.back.normalized, card2.back.normalized
         ).ratio()
 
-        # Similaridade do exemplo
+        # Example similarity
         description_similarity = SequenceMatcher(
             None,
             self._normalize_text(card1.front_description),
@@ -171,10 +171,10 @@ class DuplicateDetectionService:
 
     def _normalize_text(self, text: str) -> str:
         """
-        Normaliza texto para comparação.
+        Normalize text for comparison.
 
         Args:
-            text: Texto para normalizar
+            text: Text to normalize
 
         Returns:
             Texto normalizado
@@ -182,28 +182,28 @@ class DuplicateDetectionService:
         if not text:
             return ""
 
-        # Converte para lowercase
+        # Lowercase
         normalized = text.lower()
 
-        # Remove pontuação
+        # Strip punctuation
         normalized = re.sub(r"[^\w\s]", "", normalized)
 
-        # Remove espaços múltiplos
+        # Collapse repeated whitespace
         normalized = re.sub(r"\s+", " ", normalized)
 
         return normalized.strip()
 
     def are_backs_similar(self, back1: str, back2: str, threshold: float = 0.8) -> bool:
         """
-        Verifica se duas traduções são similares.
+        Check whether two translations are similar.
 
         Args:
             back1: Primeiro back
             back2: Segundo back
-            threshold: Limiar de similaridade
+            threshold: Similarity threshold
 
         Returns:
-            True se as traduções são similares
+            True if the translations are similar
         """
         norm1 = self._normalize_text(back1)
         norm2 = self._normalize_text(back2)
@@ -214,18 +214,18 @@ class DuplicateDetectionService:
 
     def suggest_alternatives(self, front: str, existing_cards: List[Card]) -> List[str]:
         """
-        Sugere alternativas para uma palavra que pode ser duplicada.
+        Suggest alternatives for a word that may be a duplicate.
 
         Args:
-            front: Frente original
+            front: Original front
             existing_cards: Cards existentes similares
 
         Returns:
-            Lista de sugestões alternativas
+            Suggested alternatives
         """
         suggestions = []
 
-        # Se é uma palavra simples, sugere variações
+        # For a single word, suggest variations
         if len(front.split()) == 1:
             # Adiciona sufixos comuns
             suffixes = ["ing", "ed", "s", "ly"]
@@ -239,45 +239,45 @@ class DuplicateDetectionService:
                 if not front.startswith(prefix):
                     suggestions.append(f"{prefix}{front}")
 
-        # Sugere frases relacionadas baseadas nos cards existentes
+        # Suggest related phrases based on existing cards
         for card in existing_cards:
             if len(card.front_description.split()) > 1:
-                # Extrai outras palavras do exemplo
+                # Extract other words from the example
                 example_words = card.front_description.split()
                 for example_word in example_words:
                     if example_word.lower() != front.lower() and len(example_word) > 3:
                         suggestions.append(example_word)
 
-        # Remove duplicatas e limita a 5 sugestões
+        # Deduplicate and cap at 5 suggestions
         unique_suggestions = list(set(suggestions))[:5]
 
         return unique_suggestions
 
     def _get_all_cards(self, owner_id: str) -> List[Card]:
         """
-        Busca todos os cards do owner especificado.
+        Fetch every card of the given owner.
 
         Returns:
-            Lista de todos os cards do owner
+            Every card of the owner
         """
-        # ICardRepository não tem um "find_all" genérico (só buscas
-        # filtradas por deck/palavra/contexto/due) — mantido como no-op,
-        # como já era antes desta sprint; nada no domínio chama este caminho
-        # sem deck_id hoje.
+        # ICardRepository has no generic "find_all" (only searches
+        # filtered by deck/word/context/due) — kept as a no-op; nothing in
+        # the domain calls this path without a deck_id
+        # today.
         return []
 
     def validate_card_uniqueness(
         self, card: Card, existing_cards: List[Card]
     ) -> Tuple[bool, List[str]]:
         """
-        Valida se um card é único comparado com cards existentes.
+        Check whether a card is unique compared to existing cards.
 
         Args:
-            card: Card para validar
-            existing_cards: Lista de cards existentes
+            card: Card to validate
+            existing_cards: Existing cards
 
         Returns:
-            Tupla (é_único, lista_de_problemas)
+            Tuple (is_unique, problems)
         """
         problems = []
 
@@ -285,7 +285,7 @@ class DuplicateDetectionService:
             # Verifica duplicata exata
             if card.front.normalized == existing_card.front.normalized:
                 problems.append(
-                    f"Frente '{card.front.value}' já existe no card {existing_card.id}"
+                    f"Front '{card.front.value}' already exists in card {existing_card.id}"
                 )
                 continue
 
@@ -293,12 +293,12 @@ class DuplicateDetectionService:
             similarity = self._calculate_similarity(card, existing_card)
             if similarity > 0.9:
                 problems.append(
-                    f"Card muito similar (similaridade: {similarity:.2f}) ao card {existing_card.id}"
+                    f"Card too similar (similarity: {similarity:.2f}) to card {existing_card.id}"
                 )
 
-            # Verifica traduções muito similares
+            # Check for very similar translations
             if self.are_backs_similar(card.back.value, existing_card.back.value):
-                problems.append(f"Verso muito similar ao card {existing_card.id}")
+                problems.append(f"Back too similar to card {existing_card.id}")
 
         is_unique = len(problems) == 0
 

@@ -1,11 +1,11 @@
 """
-Objeto de Valor Translation - Representa uma tradução em português
+Translation value object - a translation of the card content
 
-Características:
-- Imutável
-- Validado (não pode ser vazia)
-- Normalizado para comparações
-- Suporta múltiplas traduções separadas por vírgula
+Characteristics:
+- Immutable
+- Validated (cannot be empty)
+- Normalized for comparisons
+- Supports multiple comma-separated translations
 """
 
 from dataclasses import dataclass
@@ -17,51 +17,51 @@ from ..exceptions import DomainValidationError
 @dataclass(frozen=True)
 class Translation:
     """
-    Objeto de valor que representa uma tradução em português.
+    Value object representing a translation.
 
-    Características:
-    - Imutável (frozen=True)
-    - Validado na criação
-    - Suporta múltiplas traduções
+    Characteristics:
+    - Immutable (frozen=True)
+    - Validated on creation
+    - Supports multiple translations
     """
 
     value: str
 
     def __post_init__(self):
         """
-        Valida e normaliza a tradução após a criação.
+        Validate and normalize the translation after creation.
         """
         if not self.value or not self.value.strip():
             raise DomainValidationError("Translation cannot be empty")
 
-        # Remove espaços extras e normaliza
+        # Trim extra whitespace and normalize
         normalized_value = self.value.strip()
 
-        # Remove espaços múltiplos
+        # Collapse repeated whitespace
         normalized_value = re.sub(r"\s+", " ", normalized_value)
 
-        # Define o valor normalizado
+        # Store the normalized value
         object.__setattr__(self, "value", normalized_value)
 
     @property
     def normalized(self) -> str:
         """
-        Retorna a versão normalizada da tradução (lowercase, sem espaços extras).
+        Return the normalized translation (lowercase, no extra whitespace).
         """
         return self.value.lower().strip()
 
     @property
     def translations_list(self) -> List[str]:
         """
-        Retorna uma lista das traduções individuais.
-        Separa por vírgula e remove espaços extras.
+        Return the individual translations as a list.
+        Splits on commas and trims extra whitespace.
         """
         return [t.strip() for t in self.value.split(",") if t.strip()]
 
     @property
     def primary_translation(self) -> str:
         """
-        Retorna a primeira tradução (principal).
+        Return the first (main) translation.
         """
         translations = self.translations_list
         return translations[0] if translations else self.value
@@ -69,7 +69,7 @@ class Translation:
     @property
     def alternative_translations(self) -> List[str]:
         """
-        Retorna as traduções alternativas (excluindo a principal).
+        Return the alternative translations (excluding the main one).
         """
         translations = self.translations_list
         return translations[1:] if len(translations) > 1 else []
@@ -77,26 +77,26 @@ class Translation:
     @property
     def has_alternatives(self) -> bool:
         """
-        Verifica se há traduções alternativas.
+        Check whether there are alternative translations.
         """
         return len(self.translations_list) > 1
 
     @property
     def translation_count(self) -> int:
         """
-        Retorna o número de traduções disponíveis.
+        Return the number of available translations.
         """
         return len(self.translations_list)
 
     def contains_translation(self, search_term: str) -> bool:
         """
-        Verifica se alguma das traduções contém o termo pesquisado.
+        Check whether any translation contains the search term.
 
         Args:
-            search_term: Termo a ser pesquisado
+            search_term: Term to search for
 
         Returns:
-            True se alguma tradução contém o termo
+            True if any translation contains the term
         """
         search_lower = search_term.lower().strip()
         return any(
@@ -106,7 +106,7 @@ class Translation:
 
     def to_dict(self) -> dict:
         """
-        Converte para dicionário para serialização.
+        Convert to a dictionary for serialization.
         """
         return {
             "value": self.value,
@@ -120,7 +120,7 @@ class Translation:
     @classmethod
     def from_dict(cls, data: dict) -> "Translation":
         """
-        Cria um Translation a partir de um dicionário.
+        Build a Translation from a dictionary.
         """
         return cls(value=data["value"])
 
@@ -132,7 +132,7 @@ class Translation:
 
     def __eq__(self, other) -> bool:
         """
-        Comparação baseada no valor normalizado.
+        Comparison based on the normalized value.
         """
         if not isinstance(other, Translation):
             return False
@@ -140,6 +140,6 @@ class Translation:
 
     def __hash__(self) -> int:
         """
-        Hash baseado no valor normalizado.
+        Hash based on the normalized value.
         """
         return hash(self.normalized)

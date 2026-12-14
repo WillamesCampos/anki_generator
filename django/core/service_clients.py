@@ -1,11 +1,10 @@
 """
-Cliente HTTP autenticado pra chamar microsserviços (Sprint 5,
-`autenticacao-service-to-service-jwt`) — hoje só o `document-generator`.
+Authenticated HTTP client for calling microservices (service-to-service JWT);
+today only `document-generator`.
 
-Só a infraestrutura de chamada autenticada: o endpoint Django que dispara a
-geração de `.apkg` de fato (Celery task, contrato de payload) é escopo da
-Sprint 11 (`PRD.md`), que só precisa importar `call_document_generator` em
-vez de reimplementar a assinatura do token em cada call-site.
+This is the authenticated-call infrastructure only: call sites import
+`call_document_generator` instead of re-implementing token signing, and the
+resilience policy (retry + circuit breaker) lives in `core/resilience.py`.
 """
 
 from typing import Any
@@ -22,24 +21,24 @@ DOCUMENT_GENERATOR_API_PREFIX = "/document-generator/v1"
 
 def call_document_generator(method: str, path: str, **kwargs: Any) -> requests.Response:
     """
-    Chama o `document-generator` com JWT de serviço, retry exponencial e
-    circuit breaker compartilhado (Sprint 11, D3 — `core/resilience.py`).
+    Call `document-generator` with a service JWT, exponential retry and a
+    shared circuit breaker (see `core/resilience.py`).
 
-    Cada TENTATIVA assina um JWT novo: o token dura 60 s (nunca reaproveitado,
-    ver `service_auth.mint_service_token`) e uma leitura pode levar até 300 s,
-    então reusar o da primeira tentativa faria a segunda falhar com 401.
+    Every ATTEMPT signs a fresh JWT: the token lives 60 s (never reused, see
+    `service_auth.mint_service_token`) and a read can take up to 300 s, so
+    reusing the first attempt's token would make the second one fail with 401.
 
     Args:
-        method: verbo HTTP ("GET", "POST", ...).
-        path: caminho relativo a `DOCUMENT_GENERATOR_API_PREFIX`
-            (ex.: "/decks/export", não o path completo).
-        **kwargs: repassado direto pra `requests.request` (json, `timeout` por
-            call-site, etc.) — `headers` é mesclado com o `Authorization` gerado
-            aqui, nunca sobrescrito por um `Authorization` vindo do caller.
+        method: HTTP verb ("GET", "POST", ...).
+        path: path relative to `DOCUMENT_GENERATOR_API_PREFIX`
+            (e.g. "/decks/export", not the full path).
+        **kwargs: passed straight to `requests.request` (json, per-call-site
+            `timeout`, etc.). `headers` is merged with the `Authorization` built
+            here, which a caller-supplied `Authorization` can never override.
 
     Returns:
-        A resposta. 4xx volta na hora, sem retry (o chamador decide);
-        5xx/rede esgotam as tentativas e levantam (ver `call_with_resilience`).
+        The response. 4xx returns immediately, with no retry (the caller decides);
+        5xx/network errors exhaust the attempts and raise (see `call_with_resilience`).
     """
     extra_headers = kwargs.pop("headers", {})
     url = f"{settings.DOCUMENT_GENERATOR_BASE_URL}{DOCUMENT_GENERATOR_API_PREFIX}{path}"

@@ -7,10 +7,10 @@ import "./RatingDistributionChart.css";
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip);
 
 const RATING_ITEMS = [
-  { key: "again", label: "Errou" },
-  { key: "hard", label: "Difícil" },
-  { key: "good", label: "Bom" },
-  { key: "easy", label: "Fácil" },
+  { key: "again", label: "Again" },
+  { key: "hard", label: "Hard" },
+  { key: "good", label: "Good" },
+  { key: "easy", label: "Easy" },
 ];
 
 export default function RatingDistributionChart({
@@ -97,7 +97,7 @@ export default function RatingDistributionChart({
       <ul
         id={summaryId}
         className="rating-chart__summary"
-        aria-label="Resumo das classificações"
+        aria-label="Rating summary"
       >
         {RATING_ITEMS.map(({ key, label }, index) => (
           <li key={key}>

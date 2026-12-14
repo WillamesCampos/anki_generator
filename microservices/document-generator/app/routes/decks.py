@@ -32,12 +32,12 @@ class ExportDeckRequest(BaseModel):
 
 @router.post("/export")
 def export_deck(payload: ExportDeckRequest) -> FileResponse:
-    """Gera e devolve um `.apkg` a partir dos cards enviados.
+    """Build and return an `.apkg` from the submitted cards.
 
-    Rota síncrona (`def`, não `async def`) de propósito: a geração é
-    bloqueante (uma chamada de rede ao gTTS por card) e o FastAPI roda rotas
-    `def` numa threadpool — com `async def` ela travaria o event loop inteiro,
-    inclusive o health check (Sprint 11, D10).
+    A synchronous route (`def`, not `async def`) on purpose: generation blocks
+    (one gTTS network call per card) and FastAPI runs `def` routes in a
+    threadpool — with `async def` it would block the whole event loop,
+    including the health check.
     """
     if not payload.cards:
         raise ValidationError("At least one card is required to export a deck")
@@ -62,7 +62,7 @@ def export_deck(payload: ExportDeckRequest) -> FileResponse:
         path=output_path,
         filename=output_path.name,
         media_type="application/octet-stream",
-        # o diretório de trabalho é único por requisição — apagado depois que
-        # a resposta foi enviada (nada acumula no volume)
+        # the working directory is unique per request — deleted after the
+        # response is sent (nothing piles up on the volume)
         background=BackgroundTask(shutil.rmtree, output_path.parent, ignore_errors=True),
     )

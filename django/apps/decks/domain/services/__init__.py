@@ -1,15 +1,15 @@
 """
-Serviços de Domínio
+Domain Services
 
-Os serviços de domínio contêm lógica de negócio que não pertence naturalmente
-a uma entidade específica. Eles encapsulam operações complexas e regras
-de negócio que envolvem múltiplas entidades ou conceitos.
+Domain services hold business logic that does not naturally belong to a
+single entity. They encapsulate complex operations and business rules
+spanning multiple entities or concepts.
 
-Características dos Serviços de Domínio:
-- Lógica de negócio pura (sem dependências externas)
-- Operações que não pertencem a uma entidade específica
-- Comportamentos complexos e regras de negócio
-- Reutilizáveis em diferentes contextos
+Domain service characteristics:
+- Pure business logic (no external dependencies)
+- Operations that do not belong to a single entity
+- Complex behavior and business rules
+- Reusable across contexts
 """
 
 from .duplicate_detection_service import DuplicateDetectionService

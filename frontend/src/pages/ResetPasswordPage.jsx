@@ -20,12 +20,12 @@ export default function ResetPasswordPage() {
   if (!uid || !token) {
     return (
       <main className="login-page">
-        <h1 className="login-page__title">Link inválido</h1>
+        <h1 className="login-page__title">Invalid link</h1>
         <p className="login-page__error">
-          Este link de redefinição de senha está incompleto ou inválido.
+          This password reset link is incomplete or invalid.
         </p>
-        <Link to="/esqueci-minha-senha" className="login-page__divider">
-          Solicitar um novo link
+        <Link to="/forgot-password" className="login-page__divider">
+          Request a new link
         </Link>
       </main>
     );
@@ -34,10 +34,10 @@ export default function ResetPasswordPage() {
   if (done) {
     return (
       <main className="login-page">
-        <h1 className="login-page__title">Senha redefinida</h1>
-        <p className="login-page__google-message">Sua senha foi alterada com sucesso.</p>
+        <h1 className="login-page__title">Password reset</h1>
+        <p className="login-page__google-message">Your password was changed successfully.</p>
         <Link to="/login" className="login-page__divider">
-          Ir para o login
+          Go to login
         </Link>
       </main>
     );
@@ -47,7 +47,7 @@ export default function ResetPasswordPage() {
     event.preventDefault();
 
     if (newPassword1 !== newPassword2) {
-      setError("As senhas não coincidem.");
+      setError("Passwords do not match.");
       return;
     }
 
@@ -57,7 +57,7 @@ export default function ResetPasswordPage() {
       await confirmPasswordReset({ uid, token, newPassword1, newPassword2 });
       setDone(true);
     } catch {
-      setError("Não foi possível redefinir a senha. O link pode ter expirado ou já ter sido usado.");
+      setError("Could not reset the password. The link may have expired or already been used.");
     } finally {
       setSubmitting(false);
     }
@@ -65,25 +65,25 @@ export default function ResetPasswordPage() {
 
   return (
     <main className="login-page">
-      <h1 className="login-page__title">Criar nova senha</h1>
+      <h1 className="login-page__title">Create a new password</h1>
 
       <form className="login-page__form" onSubmit={handleSubmit}>
         <Input
-          label="Nova senha"
+          label="New password"
           type="password"
           value={newPassword1}
           onChange={(event) => setNewPassword1(event.target.value)}
           required
         />
         <Input
-          label="Confirmar nova senha"
+          label="Confirm new password"
           type="password"
           value={newPassword2}
           onChange={(event) => setNewPassword2(event.target.value)}
           required
         />
         {error && <p className="login-page__error">{error}</p>}
-        <Button type="submit">{submitting ? "Salvando…" : "Redefinir senha"}</Button>
+        <Button type="submit">{submitting ? "Saving…" : "Reset password"}</Button>
       </form>
     </main>
   );

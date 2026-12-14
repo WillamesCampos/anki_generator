@@ -20,22 +20,22 @@ vi.mock("../api/decks", () => ({
 
 function renderNewDeckPage() {
   return render(
-    <MemoryRouter initialEntries={["/decks/novo"]}>
+    <MemoryRouter initialEntries={["/decks/new"]}>
       <Routes>
-        <Route path="/decks/novo" element={<NewDeckPage />} />
-        <Route path="/decks/:deckId" element={<p>Detalhe criado</p>} />
+        <Route path="/decks/new" element={<NewDeckPage />} />
+        <Route path="/decks/:deckId" element={<p>Detail created</p>} />
       </Routes>
     </MemoryRouter>,
   );
 }
 
-describe("gerenciamento de decks", () => {
+describe("deck management", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     fetchCategories.mockResolvedValue({ results: [] });
   });
 
-  test("mostra estado vazio e acesso à criação quando não há decks", async () => {
+  test("shows the empty state and a create link when there are no decks", async () => {
     fetchDecks.mockResolvedValue({ results: [] });
 
     render(
@@ -44,13 +44,13 @@ describe("gerenciamento de decks", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText("Você ainda não criou nenhum deck.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Criar primeiro deck" })).toHaveAttribute("href", "/decks/novo");
+    expect(await screen.findByText("You have not created any decks yet.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Create your first deck" })).toHaveAttribute("href", "/decks/new");
   });
 
-  test("lista título e descrição dos decks com link para o detalhe", async () => {
+  test("lists deck titles and descriptions with a link to the detail page", async () => {
     fetchDecks.mockResolvedValue({
-      results: [{ id: "deck-1", title: "Inglês técnico", description: "Vocabulário de backend" }],
+      results: [{ id: "deck-1", title: "Technical English", description: "Backend vocabulary" }],
     });
 
     render(
@@ -59,58 +59,58 @@ describe("gerenciamento de decks", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByRole("heading", { name: "Inglês técnico" })).toBeInTheDocument();
-    expect(screen.getByText("Vocabulário de backend")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Abrir deck Inglês técnico" })).toHaveAttribute(
+    expect(await screen.findByRole("heading", { name: "Technical English" })).toBeInTheDocument();
+    expect(screen.getByText("Backend vocabulary")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open deck Technical English" })).toHaveAttribute(
       "href",
       "/decks/deck-1",
     );
-    expect(screen.getByRole("link", { name: "Estudar deck Inglês técnico" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Study deck Technical English" })).toHaveAttribute(
       "href",
-      "/decks/deck-1/estudar",
+      "/decks/deck-1/study",
     );
   });
 
-  test("cria um deck válido e navega para o detalhe", async () => {
+  test("creates a valid deck and navigates to the detail page", async () => {
     const user = userEvent.setup();
-    fetchCategories.mockResolvedValue({ results: [{ id: "cat-1", name: "Idiomas" }] });
-    createDeck.mockResolvedValue({ id: "deck-novo", title: "Inglês" });
+    fetchCategories.mockResolvedValue({ results: [{ id: "cat-1", name: "Languages" }] });
+    createDeck.mockResolvedValue({ id: "deck-new", title: "English" });
     renderNewDeckPage();
 
-    await user.type(screen.getByLabelText("Título"), "Inglês");
-    await user.type(screen.getByLabelText("Descrição"), "Vocabulário diário");
-    await user.selectOptions(await screen.findByLabelText("Categoria"), "cat-1");
-    await user.type(screen.getByLabelText("Meta diária de revisões"), "20");
-    await user.click(screen.getByRole("button", { name: "Criar deck" }));
+    await user.type(screen.getByLabelText("Title"), "English");
+    await user.type(screen.getByLabelText("Description"), "Daily vocabulary");
+    await user.selectOptions(await screen.findByLabelText("Category"), "cat-1");
+    await user.type(screen.getByLabelText("Daily review goal"), "20");
+    await user.click(screen.getByRole("button", { name: "Create deck" }));
 
     await waitFor(() => {
       expect(createDeck).toHaveBeenCalledWith({
-        title: "Inglês",
-        description: "Vocabulário diário",
+        title: "English",
+        description: "Daily vocabulary",
         category_id: "cat-1",
         daily_review_goal: 20,
       });
     });
-    expect(await screen.findByText("Detalhe criado")).toBeInTheDocument();
+    expect(await screen.findByText("Detail created")).toBeInTheDocument();
   });
 
-  test("cria categoria inline e a seleciona antes de criar o deck", async () => {
+  test("creates a category inline and selects it before creating the deck", async () => {
     const user = userEvent.setup();
-    createCategory.mockResolvedValue({ id: "cat-2", name: "Programação" });
+    createCategory.mockResolvedValue({ id: "cat-2", name: "Programming" });
     createDeck.mockResolvedValue({ id: "deck-2", title: "Python" });
     renderNewDeckPage();
 
-    await user.type(screen.getByLabelText("Título"), "Python");
-    await user.selectOptions(await screen.findByLabelText("Categoria"), "__new__");
-    expect(screen.getByRole("button", { name: "Criar deck" })).toBeDisabled();
-    await user.type(screen.getByLabelText("Nome da nova categoria"), "Programação");
-    await user.click(screen.getByRole("button", { name: "Criar categoria" }));
+    await user.type(screen.getByLabelText("Title"), "Python");
+    await user.selectOptions(await screen.findByLabelText("Category"), "__new__");
+    expect(screen.getByRole("button", { name: "Create deck" })).toBeDisabled();
+    await user.type(screen.getByLabelText("New category name"), "Programming");
+    await user.click(screen.getByRole("button", { name: "Create category" }));
 
-    await waitFor(() => expect(createCategory).toHaveBeenCalledWith({ name: "Programação" }));
-    expect(screen.getByLabelText("Categoria")).toHaveValue("cat-2");
-    expect(screen.getByRole("button", { name: "Criar deck" })).toBeEnabled();
+    await waitFor(() => expect(createCategory).toHaveBeenCalledWith({ name: "Programming" }));
+    expect(screen.getByLabelText("Category")).toHaveValue("cat-2");
+    expect(screen.getByRole("button", { name: "Create deck" })).toBeEnabled();
 
-    await user.click(screen.getByRole("button", { name: "Criar deck" }));
+    await user.click(screen.getByRole("button", { name: "Create deck" }));
 
     await waitFor(() => {
       expect(createDeck).toHaveBeenCalledWith(

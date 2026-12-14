@@ -4,7 +4,7 @@ export async function exportChartToPdf(chart) {
   const { default: jsPDF } = await import('jspdf')
   const pdf = new jsPDF({ orientation: 'landscape' })
 
-  pdf.text('Estatísticas de estudo', 14, 15)
+  pdf.text('Study statistics', 14, 15)
   pdf.addImage(chart.toBase64Image(), 'PNG', 14, 25, 260, 120)
   pdf.save('estatisticas-anki-generator.pdf')
 

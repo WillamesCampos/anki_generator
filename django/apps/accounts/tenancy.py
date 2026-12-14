@@ -1,11 +1,10 @@
 """
-Isolamento multi-tenant = isolamento por usuário (ver D3 em
-openspec/changes/sprint-1-autenticacao-multi-tenant/design.md — nenhuma
-entidade Tenant/Organization separada existe neste projeto).
+Multi-tenant isolation = per-user isolation (there is no separate
+Tenant/Organization entity in this project).
 
-Qualquer model Django que precise pertencer a um usuário e nunca vazar para
-outro (`<ponto_critico id="isolamento-multi-tenant">`) DEVE herdar de
-`TenantOwnedModel` em vez de reimplementar o filtro por usuário.
+Any Django model that belongs to a user and must never leak to another one
+MUST inherit from `TenantOwnedModel` instead of re-implementing the per-user
+filter.
 """
 
 from django.conf import settings
@@ -14,7 +13,7 @@ from django.db import models
 
 class TenantOwnedQuerySet(models.QuerySet):
     def for_user(self, user) -> "TenantOwnedQuerySet":
-        """Restringe o queryset apenas aos registros pertencentes a `user`."""
+        """Restrict the queryset to records owned by `user`."""
         return self.filter(owner=user)
 
 
@@ -24,9 +23,9 @@ class TenantOwnedManager(models.Manager.from_queryset(TenantOwnedQuerySet)):
 
 class TenantOwnedModel(models.Model):
     """
-    Mixin abstrato: qualquer model que herdar daqui ganha uma FK `owner`
-    para o usuário dono do registro, e o `for_user()` reutilizável no
-    manager — sem precisar duplicar lógica de filtro em cada view/model.
+    Abstract mixin: any model inheriting from it gets an `owner` FK to the
+    owning user and a reusable `for_user()` on its manager — no per-view
+    filtering logic to duplicate.
     """
 
     owner = models.ForeignKey(

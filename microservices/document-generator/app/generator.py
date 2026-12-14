@@ -1,12 +1,11 @@
 """
-Geração de deck `.apkg` compatível com o Anki, com áudio via gTTS.
+Anki-compatible `.apkg` deck generation, with gTTS audio.
 
-Refatorado a partir do script standalone `generator_v2.py` (raiz do projeto
-antes da Sprint 0): a lógica que antes era uma lista de cards hardcoded virou
-uma função parametrizada, reutilizável pelo endpoint de exportação deste
-microsserviço (ver `<funcionalidade id="exportacao-anki">` em
-PROMPT_REFINADO.md). A integração completa com o Django (contrato, cache, circuit
-breaker) é da Sprint 11 do PRD — aqui só a lógica de geração.
+Refactored from the original standalone generator script: what used to be a
+hardcoded card list is now a parameterized function, reused by this
+microservice's export endpoint. The Django integration (contract, cache,
+circuit breaker) lives in the Django app — this module is only the generation
+logic.
 """
 
 import hashlib
@@ -19,15 +18,14 @@ from pathlib import Path
 from genanki import Deck, Model, Note, Package, guid_for
 from gtts import gTTS
 
-# Versão do formato do pacote (campos/template do modelo). Sobe junto com
-# `MODEL_ID` se o template ou os campos mudarem — o Django inclui uma
-# constante equivalente no hash de conteúdo pra invalidar exportações antigas
-# (Sprint 11, D7/D8).
+# Package format version (model fields/template). Bump it together with
+# `MODEL_ID` if the template or fields change — Django includes an equivalent
+# constant in the content hash to invalidate old exports.
 EXPORT_FORMAT_VERSION = 1
 
-# ID do note type "Anki Generator Card Model": fixo, pra reimportar um deck
-# atualizar as notas em vez de criar um note type novo a cada exportação.
-# Faixa recomendada pelo genanki: [1 << 30, 1 << 31).
+# ID of the "Anki Generator Card Model" note type: fixed, so reimporting a
+# deck updates its notes instead of creating a new note type on every export.
+# Range recommended by genanki: [1 << 30, 1 << 31).
 MODEL_ID = 1_607_392_319
 
 CARD_MODEL_FIELDS = [
@@ -42,18 +40,17 @@ CARD_MODEL_FIELDS = [
 CARD_MODEL_TEMPLATE = [
     {
         "name": "Card 1",
-        # Bug real encontrado testando a Sprint 11 no Anki desktop: as duas
-        # descrições apareciam só no verso, revelando a resposta antes da
-        # hora — FrontDescription pertence à frente do card, BackDescription
-        # ao verso, cada uma no seu lado.
+        # Real bug found testing in Anki desktop: both descriptions showed up
+        # only on the back, revealing the answer too early — FrontDescription
+        # belongs to the front of the card and BackDescription to the back.
         "qfmt": """
             {{Front}}<br>{{Audio}}<br><br>
-            <b>Descrição da frente:</b> {{FrontDescription}}
+            <b>Front description:</b> {{FrontDescription}}
         """,
         "afmt": """
-            <b>Verso:</b> {{Back}}<br><br>
-            <b>Descrição do verso:</b> {{BackDescription}}<br><br>
-            <b>Observações:</b> {{Notes}}
+            <b>Back:</b> {{Back}}<br><br>
+            <b>Back description:</b> {{BackDescription}}<br><br>
+            <b>Notes:</b> {{Notes}}
         """,
     }
 ]
@@ -70,17 +67,16 @@ class CardInput:
 
 
 def _audio_filename(front: str) -> str:
-    """Nome determinístico a partir do texto da frente (e do idioma fixo do
-    TTS) — reimportar o mesmo texto não empilha arquivos de mídia órfãos."""
+    """Deterministic name from the front text (and the fixed TTS language) —
+    reimporting the same text does not pile up orphan media files."""
     return f"tts_{hashlib.sha1(front.encode()).hexdigest()}.mp3"
 
 
 def stable_deck_id(deck_id: str) -> int:
-    """ID de deck do Anki derivado deterministicamente do UUID do deck
-    (Sprint 11, D8): o mesmo deck sempre gera o mesmo ID, então reimportar
-    atualiza o deck existente. Faixa `[1 << 30, 1 << 31)` recomendada pelo
-    genanki; 2^30 valores tornam colisão entre decks do mesmo usuário
-    desprezível."""
+    """Anki deck ID derived deterministically from the deck UUID: the same deck
+    always gets the same ID, so reimporting updates the existing deck. Range
+    `[1 << 30, 1 << 31)` recommended by genanki; 2^30 values make collisions
+    between one user's decks negligible."""
     digest = hashlib.sha256(str(deck_id).encode()).digest()
     return (1 << 30) + int.from_bytes(digest[:8], "big") % (1 << 30)
 
@@ -101,20 +97,20 @@ def generate_deck_package(
     output_dir: Path,
 ) -> Path:
     """
-    Gera um pacote `.apkg` com áudio para cada card e devolve o caminho do arquivo.
+    Build an `.apkg` package with audio for each card and return the file path.
 
     Args:
-        deck_id: UUID do deck de origem — o ID do deck no Anki é derivado
-            dele, estável entre exportações.
-        deck_title: título do deck no Anki.
-        cards: cards a incluir no deck (não pode ser vazio).
-        output_dir: diretório-base. Cada chamada cria dentro dele um diretório
-            de trabalho só seu (`<output_dir>/<uuid>/`) — o chamador é
-            responsável por removê-lo (`shutil.rmtree(path.parent)`) depois de
-            usar o arquivo. Numa falha, o diretório é removido aqui mesmo.
+        deck_id: UUID of the source deck — the Anki deck ID is derived from
+            it and stays stable across exports.
+        deck_title: deck title in Anki.
+        cards: cards to include in the deck (must not be empty).
+        output_dir: base directory. Each call creates its own working
+            directory inside it (`<output_dir>/<uuid>/`) — the caller must
+            remove it (`shutil.rmtree(path.parent)`) after using the file.
+            On failure, the directory is removed here.
 
     Returns:
-        Caminho do `.apkg`, dentro do diretório de trabalho da chamada.
+        Path of the `.apkg`, inside the call's working directory.
 
     Raises:
         ValueError: se `cards` estiver vazio.
@@ -122,8 +118,8 @@ def generate_deck_package(
     if not cards:
         raise ValueError("cards cannot be empty")
 
-    # Diretório único por chamada (Sprint 11, D10): duas exportações —
-    # inclusive de decks com o mesmo título — nunca compartilham arquivo.
+    # One directory per call: two exports — even of decks with the same title —
+    # never share a file.
     work_dir = output_dir / uuid.uuid4().hex
     audio_dir = work_dir / "audio"
     audio_dir.mkdir(parents=True)
@@ -151,8 +147,8 @@ def _build_package(
         audio_filename = _audio_filename(card.front)
         audio_path = audio_dir / audio_filename
 
-        # Mesmo texto de frente => mesmo arquivo: uma chamada de rede só e
-        # sem mídia duplicada no pacote (Sprint 11, D8).
+        # Same front text => same file: a single network call and no duplicate
+        # media in the package.
         if audio_filename not in generated_audio:
             tts = gTTS(card.front, lang="en", tld="com")
             tts.save(str(audio_path))

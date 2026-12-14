@@ -1,10 +1,10 @@
 """
-Signal de atribuição automática ao grupo `standard_user` (Sprint 5).
+Automatically adds every new user to the `standard_user` group.
 
-Um único `post_save` no `User`, em vez de um hook por fluxo de criação
-(Google, e-mail/senha, seed) — qualquer caminho que crie um `User` (incluindo
-`User.objects.get_or_create`, usado pelo seed) dispara `save()` e, com isso,
-este signal, sem precisar duplicar a atribuição em cada view/comando.
+A single `post_save` on `User` instead of one hook per creation flow (Google,
+e-mail/password, seed): any path that creates a `User` (including
+`User.objects.get_or_create`, used by the seed) triggers `save()` and thus
+this signal, with no duplicated assignment in each view/command.
 """
 
 from django.contrib.auth import get_user_model

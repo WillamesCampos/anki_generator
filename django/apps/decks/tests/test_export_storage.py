@@ -1,6 +1,5 @@
-"""Armazenamento das exportações no S3 (Sprint 11, D1/D2), com S3 falso
-(`moto`). Bucket privado, chave escopada por dono/deck/conteúdo e URL
-pré-assinada de 15 minutos gerada localmente a cada consulta."""
+"""S3 export storage, with a fake S3 (`moto`). Private bucket, key scoped by
+owner/deck/content and a 15-minute presigned URL generated locally per request."""
 
 from urllib.parse import parse_qs, urlparse
 
@@ -42,9 +41,9 @@ def test_presigned_url_points_to_the_key_and_expires_in_15_minutes(s3_bucket):
 
 
 def test_presigned_url_signing_needs_no_network_call_to_s3(settings, monkeypatch):
-    # sem `s3_bucket` (sem mock): se assinar dependesse de rede/objeto
-    # existente, este teste falharia — assinatura é local (HMAC), só precisa
-    # de credenciais no ambiente.
+    # no `s3_bucket` (no mock): if signing depended on the network or an
+    # existing object, this test would fail — signing is local (HMAC) and only
+    # needs credentials in the environment.
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
     settings.AWS_S3_EXPORT_BUCKET = "any-bucket"
@@ -58,8 +57,8 @@ def test_presigned_url_signing_needs_no_network_call_to_s3(settings, monkeypatch
 
 
 def test_presigned_url_uses_the_public_endpoint_when_configured(s3_bucket, settings):
-    # dev com MinIO: o put usa o endpoint interno (`minio:9000`), mas a URL
-    # que o navegador abre precisa ser assinada com um host que ele alcança.
+    # dev with a local S3: the put uses the internal endpoint (`minio:9000`), but
+    # the URL the browser opens must be signed with a host it can reach.
     settings.AWS_S3_PUBLIC_ENDPOINT_URL = "http://localhost:9000"
 
     url = export_storage.presigned_download_url("exports/1/d/h.apkg")
@@ -69,7 +68,7 @@ def test_presigned_url_uses_the_public_endpoint_when_configured(s3_bucket, setti
 
 def test_presigned_url_suggests_a_friendly_download_file_name(s3_bucket):
     url = export_storage.presigned_download_url(
-        "exports/1/d/h.apkg", download_name="Inglês básico.apkg"
+        "exports/1/d/h.apkg", download_name="Basic English.apkg"
     )
 
     query = parse_qs(urlparse(url).query)

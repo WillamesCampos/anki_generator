@@ -7,11 +7,9 @@ if [ "$1" = "web" ]; then
 elif [ "$1" = "celery-worker" ]; then
     exec celery -A core worker --loglevel=info
 elif [ "$1" = "celery-beat" ]; then
-    # `--schedule` fora de /app de propósito: /app é bind mount do host em
-    # dev, sobrescrevendo o chown feito no build da imagem (mesmo problema
-    # já visto no document-generator com /data/anki_audio) — o usuário
-    # anki_generator não-root não conseguiria escrever o arquivo de estado
-    # do scheduler ali.
+    # `--schedule` lives outside /app on purpose: /app is a host bind mount in
+    # dev, which overrides the image's chown, so the non-root anki_generator
+    # user could not write the scheduler state file there.
     exec celery -A core beat --loglevel=info --schedule=/var/lib/celery/celerybeat-schedule
 else
     exec "$@"

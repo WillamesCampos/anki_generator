@@ -1,14 +1,12 @@
 """
-Cria o Group `standard_user` (Sprint 5, `permissoes-grupo-sem-contenttype`)
-e faz backfill de todo usuário já existente na tabela `User` para dentro
-dele — o `post_save` signal (`apps/accounts/signals.py`) só cobre criação
-de usuário daqui pra frente; sem esse backfill, qualquer usuário criado
-antes desta migration (ex.: ambientes de dev já seedados numa sprint
-anterior) ficaria de fora do grupo e perderia acesso às views que passam a
-exigi-lo.
+Create the `standard_user` Group and backfill every existing `User` into it.
+The `post_save` signal (`apps/accounts/signals.py`) only covers users created
+from now on; without this backfill, users created before this migration
+(e.g. already-seeded dev environments) would lose access to views that
+require the group.
 
-Idempotente: `get_or_create` do Group e `add()` no M2M de usuários são
-ambos seguros de rodar de novo sem duplicar nada.
+Idempotent: the Group `get_or_create` and the M2M `add()` are both safe to
+re-run.
 """
 
 from django.db import migrations

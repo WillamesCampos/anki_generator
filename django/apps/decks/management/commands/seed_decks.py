@@ -1,12 +1,11 @@
 """
-Comando de seed multi-tenant para desenvolvimento local (PRD Sprint 2, 2.6).
+Multi-tenant seed command for local development.
 
-Entrypoint síncrono, sem event loop (ver `migrate-motor-para-pymongo`:
-repositórios rodam sobre `pymongo`, não Motor). Cards são inseridos em lote
-via `CardRepository.save_many` (`insert_many` do pymongo) em vez de um loop
-`insert_one` por documento — é o volume real do seed (até `CARDS_PER_DECK`
-por deck); categorias, decks e reviews são poucos por usuário, inseridos
-sequencialmente sem perda de desempenho perceptível.
+Synchronous entrypoint, no event loop (repositories run on `pymongo`). Cards
+are inserted in bulk via `CardRepository.save_many` (pymongo `insert_many`)
+instead of one `insert_one` per document — cards are the seed's real volume
+(up to `CARDS_PER_DECK` per deck); categories, decks and reviews are few per
+user and are inserted sequentially with no noticeable cost.
 
 Uso:
     poetry run python manage.py seed_decks
@@ -41,36 +40,35 @@ from apps.decks.infrastructure.repositories.deck_repository import DeckRepositor
 
 SEED_USERNAMES = ["seed_ana", "seed_bruno", "seed_carla"]
 
-# Senha fixa de dev pros usuários seedados — só pra testar o login por
-# e-mail/senha (`POST /api/v1/auth/login/`) localmente antes de existirem
-# credenciais reais do Google. Documentada em frontend/README.md. Vem de
-# env var (nunca hardcoded no código) — ver `SEED_PASSWORD` em
+# Fixed dev password for seeded users — only for testing e-mail/password
+# login (`POST /api/v1/auth/login/`) locally without real Google
+# credentials. Documented in frontend/README.md. Comes from an env var
+# (never hardcoded) — see `SEED_PASSWORD` in
 # `config.example.env`/`django/.env` e no job `backend-test` do CI.
 SEED_PASSWORD = os.environ["SEED_PASSWORD"]
 
-# Título + descrição reais por deck — não um padrão genérico tipo
-# "Categoria — Deck N". A Home (Sprint 3) mostra esses valores como
-# identificador amigável do "último deck estudado"; um título repetitivo
-# não serve pra isso (gap encontrado testando a Home de verdade).
+# Realistic title + description per deck, not a generic "Category — Deck N"
+# pattern: the home page shows these as the friendly identifier of the
+# "last studied deck", which a repetitive title cannot serve.
 DECK_CATALOG = {
-    "Programação": [
+    "Programming": [
         (
-            "Estruturas de Dados",
-            "Vocabulário essencial sobre arrays, listas encadeadas, pilhas e filas.",
+            "Data Structures",
+            "Core vocabulary for arrays, linked lists, stacks and queues.",
         ),
         (
-            "Padrões de Projeto",
-            "Termos e conceitos de design patterns usados no dia a dia de desenvolvimento.",
+            "Design Patterns",
+            "Terms and concepts from the design patterns used in day-to-day development.",
         ),
     ],
-    "Viagem": [
+    "Travel": [
         (
-            "Aeroporto e Check-in",
-            "Frases e vocabulário para embarque, bagagem e check-in em viagens internacionais.",
+            "Airport and Check-in",
+            "Phrases and vocabulary for boarding, luggage and check-in on international trips.",
         ),
         (
-            "Hospedagem e Transporte",
-            "Vocabulário para reservar hotéis, pedir direções e usar transporte público.",
+            "Lodging and Transport",
+            "Vocabulary for booking hotels, asking for directions and using public transport.",
         ),
     ],
 }
@@ -80,43 +78,43 @@ CATEGORY_NAMES = list(DECK_CATALOG.keys())
 CARDS_PER_DECK = 4
 
 WORD_BANK = [
-    ("algorithm", "algoritmo"),
-    ("database", "banco de dados"),
-    ("keyboard", "teclado"),
-    ("network", "rede"),
-    ("function", "função"),
-    ("variable", "variável"),
-    ("compiler", "compilador"),
-    ("server", "servidor"),
+    ("algorithm", "a step-by-step procedure for solving a problem"),
+    ("database", "an organized collection of stored data"),
+    ("keyboard", "a set of keys used to type into a computer"),
+    ("network", "a group of connected computers that share data"),
+    ("function", "a reusable block of code that performs a task"),
+    ("variable", "a named location that stores a value"),
+    ("compiler", "a program that translates source code into machine code"),
+    ("server", "a computer that provides data or services to clients"),
 ]
 
 RATINGS = ["again", "hard", "good", "easy"]
 
-# Passado distante, passado recente, e futuro — cobre a variedade de datas
-# exigida pelo PRD 2.6 / spec decks-seed-command.
+# Distant past, recent past and future — covers the date variety the seed
+# needs for realistic demos.
 REVIEW_OFFSETS_DAYS = [-14, -3, 5]
 
 SEEDED_COLLECTIONS = ("cards", "decks", "categories", "card_reviews")
 
 
 class Command(BaseCommand):
-    help = "Popula o banco com dados de desenvolvimento multi-tenant (usuários/decks/categorias/cards/reviews)."
+    help = "Populate the database with multi-tenant development data (users/decks/categories/cards/reviews)."
 
     def add_arguments(self, parser):
         parser.add_argument(
             "--reset",
             action="store_true",
-            help="Remove dados seedados anteriormente (dos usuários de seed) antes de recriar.",
+            help="Remove previously seeded data (owned by seed users) before recreating it.",
         )
 
     def handle(self, *args, **options):
         if not settings.DEBUG:
             raise CommandError(
-                "seed_decks recusa rodar fora de DEBUG=True (proteção contra produção, ver PRD 2.6)."
+                "seed_decks refuses to run unless DEBUG=True (production safeguard)."
             )
 
         self._run(reset=options["reset"])
-        self.stdout.write(self.style.SUCCESS("Seed concluído."))
+        self.stdout.write(self.style.SUCCESS("Seed finished."))
 
     def _run(self, reset: bool) -> None:
         ensure_mongodb_connection()
@@ -136,15 +134,13 @@ class Command(BaseCommand):
                 username=username,
                 defaults={"email": f"{username}@seed.local"},
             )
-            # `get_or_create` não passa por `set_password()` — sem isso
-            # o usuário fica com `password=""`. `has_usable_password()`
-            # NÃO pega esse caso: ela só verifica o marcador especial de
-            # `set_unusable_password()`, e uma string vazia não é esse
-            # marcador — `is_password_usable("")` retorna `True`
-            # (confirmado lendo o source do Django), então checar só
-            # `has_usable_password()` deixaria o seed antigo (sem senha)
-            # intocado numa reexecução. Define sempre, incondicional —
-            # idempotente, sem custo real de rehash pros 3 usuários.
+            # `get_or_create` does not go through `set_password()` — without
+            # this the user ends up with `password=""`. `has_usable_password()`
+            # does NOT catch that: it only checks the special marker set by
+            # `set_unusable_password()`, and an empty string is not that
+            # marker (`is_password_usable("")` returns `True`). So always set
+            # it, unconditionally — idempotent, with negligible rehash cost
+            # for 3 users.
             user.set_password(SEED_PASSWORD)
             user.save(update_fields=["password"])
             users.append(user)
@@ -221,7 +217,7 @@ class Command(BaseCommand):
             front=Word(front),
             back=Translation(back),
             front_description=f"This is an example sentence using {front}.",
-            back_description=f"Esta é uma frase de exemplo usando {back}.",
+            back_description=f"The back of this card reads: {back}.",
             owner_id=owner_id,
             deck_id=deck_id,
             tags=[tag],

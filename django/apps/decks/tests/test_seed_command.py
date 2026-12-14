@@ -1,12 +1,10 @@
 """
-Comando de seed (PRD Sprint 2, 2.6/2.7): guarda contra produção e
-`--reset` não duplicando dados.
+Seed command: production guard and `--reset` not duplicating data.
 
-`pytest-django` força `DEBUG=False` para todos os testes por padrão
-(comportamento documentado do plugin, independente do que
-`core.settings.local` define) — então o teste da guarda de produção já
-exercita o caso real por padrão, e o teste do seed bem-sucedido precisa
-reverter isso explicitamente com `override_settings(DEBUG=True)`.
+`pytest-django` forces `DEBUG=False` for every test by default (documented
+plugin behavior, regardless of `core.settings.local`) — so the production
+guard test already exercises the real case, and the successful-seed test
+must explicitly revert it with `override_settings(DEBUG=True)`.
 """
 
 import pytest

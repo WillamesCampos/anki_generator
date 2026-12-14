@@ -1,14 +1,14 @@
 """
-Geração de PDF genérico (Sprint 11). O contrato é um conjunto FECHADO de seções
-tipadas — nada de HTML, CSS ou layout livre: um serviço com a porta exposta
-recebe dados, não marcação, e o schema valida tudo antes de renderizar. A
-renderização é do `reportlab` (Python puro, sem libs de sistema extras); o
-`bar_chart` é desenhado por ele mesmo, vetorial, então o cliente manda só os
-números — nenhuma imagem precisa ser renderizada antes (os gráficos do projeto
-são Chart.js, no navegador, e o relatório semanal roda no servidor).
+Generic PDF generation. The contract is a CLOSED set of typed sections — no
+HTML, CSS or free-form layout: a service with an exposed port receives data,
+not markup, and the schema validates everything before rendering. Rendering is
+done by `reportlab` (pure Python, no extra system libraries); `bar_chart` is
+drawn by it as vector graphics, so the client only sends numbers — no image has
+to be rendered beforehand (the project's charts are Chart.js in the browser,
+while the weekly report runs on the server).
 
-Fora do contrato por ora (entram quando a Sprint 15 provar que precisam):
-`image` e `line_chart`.
+Not in the contract yet (added once a real need shows up): `image` and
+`line_chart`.
 """
 
 import io
@@ -115,8 +115,8 @@ class PdfDocument(BaseModel):
 
 
 def _text(value: str) -> str:
-    """Texto do usuário vira texto literal: o `Paragraph` do reportlab
-    interpreta marcação (`<b>`, `&amp;`), então tudo é escapado."""
+    """User text becomes literal text: reportlab's `Paragraph` interprets markup
+    (`<b>`, `&amp;`), so everything is escaped."""
     return escape(value)
 
 
@@ -129,7 +129,7 @@ def _chart(section: BarChart, width: float) -> Drawing:
     chart.data = [serie.values for serie in section.series]
     chart.categoryAxis.categoryNames = section.categories
     for axis in (chart.categoryAxis, chart.valueAxis):
-        axis.labels.fontName = "Helvetica"  # mesma família do texto do documento
+        axis.labels.fontName = "Helvetica"  # same font family as the document text
         axis.labels.fontSize = 8
     chart.valueAxis.valueMin = min(0, min(min(s.values) for s in section.series))
     chart.bars.strokeColor = None
@@ -153,7 +153,7 @@ def _chart(section: BarChart, width: float) -> Drawing:
 
 
 def render_pdf(document: PdfDocument) -> bytes:
-    """Renderiza o documento em memória (nada é gravado em disco)."""
+    """Render the document in memory (nothing is written to disk)."""
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(
         buffer,

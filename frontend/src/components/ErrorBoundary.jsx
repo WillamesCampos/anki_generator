@@ -12,7 +12,7 @@ export default class ErrorBoundary extends Component {
   }
 
   componentDidCatch(error, errorInfo) {
-    console.error('Erro não tratado na interface:', error, errorInfo)
+    console.error('Unhandled UI error:', error, errorInfo)
   }
 
   handleReload = () => {
@@ -23,11 +23,11 @@ export default class ErrorBoundary extends Component {
     if (this.state.hasError) {
       return (
         <main className="error-boundary" role="alert">
-          <Card title="Não foi possível carregar a aplicação">
+          <Card title="The application could not be loaded">
             <p className="error-boundary__message">
-              Ocorreu um erro inesperado. Recarregue a página para tentar novamente.
+              An unexpected error occurred. Reload the page to try again.
             </p>
-            <Button onClick={this.handleReload}>Recarregar página</Button>
+            <Button onClick={this.handleReload}>Reload page</Button>
           </Card>
         </main>
       )

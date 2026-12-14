@@ -1,14 +1,13 @@
 """
-Schemas MongoDB para o Sistema de Geração de Cards Anki
+MongoDB schemas for the Anki card-generation system
 
-Este módulo define os schemas (estruturas de dados) para as collections
-do MongoDB. Os schemas garantem consistência e validação dos dados
-armazenados.
+Defines the schemas (data structures) for the MongoDB collections. The
+schemas keep the stored data consistent and validated.
 
-Collections definidas:
-- cards: Cards individuais do Anki
-- decks: Coleções de cards
-- generation_sessions: Sessões de geração de cards
+Collections:
+- cards: Individual Anki cards
+- decks: Collections of cards
+- generation_sessions: Card-generation sessions
 """
 
 from typing import Dict, Any, Optional, List
@@ -18,17 +17,17 @@ from bson import ObjectId
 
 def datetime_from_mongo(value: datetime) -> str:
     """
-    Converte um datetime lido do MongoDB para string ISO, sempre com o
-    offset UTC explícito.
+    Convert a datetime read from MongoDB to an ISO string, always with an
+    explicit UTC offset.
 
-    Pymongo/Motor devolvem datetimes *naive* na leitura (mesmo quando o
-    valor foi inserido como aware) — sem esse `replace`, o `.isoformat()`
-    resultante não carrega offset, e `datetime.fromisoformat()` do lado do
-    domínio reconstrói um datetime naive de novo. Isso já causou um bug
-    real: revisar o mesmo card uma segunda vez (com `last_reviewed_at`
-    vindo do Mongo) quebrava com "can't subtract offset-naive and
-    offset-aware datetimes" dentro do `fsrs.Scheduler`. Toda leitura de
-    datetime do Mongo passa por aqui.
+    Pymongo returns *naive* datetimes on read (even when the value was
+    inserted as aware). Without this `replace`, the resulting
+    `.isoformat()` carries no offset and the domain's
+    `datetime.fromisoformat()` rebuilds a naive datetime. This caused a
+    real bug: reviewing the same card a second time (with
+    `last_reviewed_at` coming from Mongo) failed with "can't subtract
+    offset-naive and offset-aware datetimes" inside `fsrs.Scheduler`.
+    Every datetime read from Mongo goes through here.
     """
     if value.tzinfo is None:
         value = value.replace(tzinfo=timezone.utc)
@@ -37,24 +36,23 @@ def datetime_from_mongo(value: datetime) -> str:
 
 def base_filter(owner_id: str, **kwargs) -> Dict[str, Any]:
     """
-    Filtro base usado por todo método de leitura dos repositórios de Deck/
-    Card/Category (Sprint 6, D1 em
-    openspec/changes/sprint-6-ciclo-de-vida-deck-card/design.md) — exclui
-    registros soft-deletados por padrão, sem precisar repetir
-    `"deleted_at": None` manualmente em cada query (risco real de esquecer
-    numa query nova). Passar `deleted_at` em `kwargs` sobrescreve o default,
-    para o raro caso de precisar incluir deletados.
+    Base filter used by every read method of the Deck/Card/Category
+    repositories — excludes soft-deleted records by default, so
+    `"deleted_at": None` never has to be repeated by hand in each query
+    (a real risk of forgetting it in a new query). Passing `deleted_at` in
+    `kwargs` overrides the default, for the rare case where deleted
+    records must be included.
     """
     return {"owner_id": owner_id, "deleted_at": None, **kwargs}
 
 
 def uuid_to_object_id(value) -> ObjectId:
     """
-    Converte de volta para ObjectId um identificador que veio de
-    `uuid.UUID(int=int(<objectid_hex>, 16))` (ver repositories/*.py `save()`)
-    — os 96 bits baixos do UUID resultante são exatamente o ObjectId original.
-    Também aceita um ObjectId (devolvido sem alteração) ou uma string de
-    ObjectId de 24 chars, por compatibilidade.
+    Convert back to an ObjectId an identifier produced by
+    `uuid.UUID(int=int(<objectid_hex>, 16))` (see repositories/*.py `save()`)
+    — the low 96 bits of that UUID are exactly the original ObjectId.
+    Also accepts an ObjectId (returned unchanged) or a 24-char ObjectId
+    string, for compatibility.
     """
     if isinstance(value, ObjectId):
         return value
@@ -68,19 +66,19 @@ def uuid_to_object_id(value) -> ObjectId:
 
 class MongoDBSchema:
     """
-    Classe base para schemas MongoDB.
+    Base class for MongoDB schemas.
 
-    Fornece métodos utilitários para conversão entre
-    entidades de domínio e documentos MongoDB.
+    Provides helpers to convert between domain entities and MongoDB
+    documents.
     """
 
     @staticmethod
     def to_object_id(id_value: str) -> ObjectId:
         """
-        Converte string ID para ObjectId MongoDB.
+        Convert a string ID to a MongoDB ObjectId.
 
         Args:
-            id_value: ID como string
+            id_value: ID as a string
 
         Returns:
             ObjectId MongoDB
@@ -92,16 +90,16 @@ class MongoDBSchema:
     @staticmethod
     def to_string_id(object_id: ObjectId) -> str:
         """
-        Converte ObjectId para a string de UUID usada pelas entidades de
-        domínio (`Card.id`, `Deck.id`, `GenerationSession.id`) — o inback de
-        `uuid_to_object_id`. NÃO usar `str(object_id)` puro aqui: o hex do
-        ObjectId (24 chars) não é um UUID válido (precisa de 32).
+        Convert an ObjectId to the UUID string used by domain entities
+        (`Card.id`, `Deck.id`, `GenerationSession.id`) — the inverse of
+        `uuid_to_object_id`. Do NOT use a plain `str(object_id)` here: the
+        ObjectId hex (24 chars) is not a valid UUID (that needs 32).
 
         Args:
             object_id: ObjectId MongoDB
 
         Returns:
-            ID como string de UUID
+            ID as a UUID string
         """
         import uuid
 
@@ -110,7 +108,7 @@ class MongoDBSchema:
 
 class CardSchema(MongoDBSchema):
     """
-    Schema para collection 'cards'.
+    Schema for the 'cards' collection.
 
     Estrutura do documento:
     {
@@ -141,16 +139,16 @@ class CardSchema(MongoDBSchema):
     @staticmethod
     def to_document(card_data: Dict[str, Any]) -> Dict[str, Any]:
         """
-        Converte dados de card para documento MongoDB.
+        Convert card data to a MongoDB document.
 
         Args:
-            card_data: Dados do card (vindos de card.to_dict())
+            card_data: Card data (from card.to_dict())
 
         Returns:
             Documento MongoDB
         """
         document = {
-            "_id": ObjectId(),  # Gera um novo ObjectId
+            "_id": ObjectId(),  # Generate a new ObjectId
             "front": {
                 "value": card_data["front"]["value"],
                 "normalized": card_data["front"]["normalized"],
@@ -204,13 +202,13 @@ class CardSchema(MongoDBSchema):
     @staticmethod
     def from_document(document: Dict[str, Any]) -> Dict[str, Any]:
         """
-        Converte documento MongoDB para dados de card.
+        Convert a MongoDB document to card data.
 
         Args:
             document: Documento MongoDB
 
         Returns:
-            Dados do card (para card.from_dict())
+            Card data (for card.from_dict())
         """
         card_data = {
             "id": CardSchema.to_string_id(document["_id"]),
@@ -288,7 +286,7 @@ class CardSchema(MongoDBSchema):
                     else document["audio_path"]["filename"]
                 ),
                 "exists": document["audio_path"]["exists"],
-                "size_bytes": None,  # Seria necessário verificar o arquivo
+                "size_bytes": None,  # Would require checking the file
             }
 
         return card_data
@@ -296,7 +294,7 @@ class CardSchema(MongoDBSchema):
 
 class DeckSchema(MongoDBSchema):
     """
-    Schema para collection 'decks'.
+    Schema for the 'decks' collection.
 
     Estrutura do documento:
     {
@@ -314,16 +312,16 @@ class DeckSchema(MongoDBSchema):
     @staticmethod
     def to_document(deck_data: Dict[str, Any]) -> Dict[str, Any]:
         """
-        Converte dados de deck para documento MongoDB.
+        Convert deck data to a MongoDB document.
 
         Args:
-            deck_data: Dados do deck (vindos de deck.to_dict())
+            deck_data: Deck data (from deck.to_dict())
 
         Returns:
             Documento MongoDB
         """
         return {
-            "_id": ObjectId(),  # Gera um novo ObjectId
+            "_id": ObjectId(),  # Generate a new ObjectId
             "title": deck_data["title"],
             "owner_id": deck_data["owner_id"],
             "description": deck_data["description"],
@@ -350,13 +348,13 @@ class DeckSchema(MongoDBSchema):
     @staticmethod
     def from_document(document: Dict[str, Any]) -> Dict[str, Any]:
         """
-        Converte documento MongoDB para dados de deck.
+        Convert a MongoDB document to deck data.
 
         Args:
             document: Documento MongoDB
 
         Returns:
-            Dados do deck (para deck.from_dict())
+            Deck data (for deck.from_dict())
         """
         return {
             "id": DeckSchema.to_string_id(document["_id"]),
@@ -368,7 +366,7 @@ class DeckSchema(MongoDBSchema):
                 if document.get("category_id")
                 else None
             ),
-            "cards": [],  # Cards são carregados separadamente
+            "cards": [],  # Cards are loaded separately
             "max_cards_per_generation": document["max_cards_per_generation"],
             "created_at": datetime_from_mongo(document["created_at"]),
             "updated_at": datetime_from_mongo(document["updated_at"]),
@@ -387,7 +385,7 @@ class DeckSchema(MongoDBSchema):
 
 class CategorySchema(MongoDBSchema):
     """
-    Schema para collection 'categories'.
+    Schema for the 'categories' collection.
 
     {
         "_id": ObjectId,
@@ -435,8 +433,8 @@ class CategorySchema(MongoDBSchema):
 
 class CardReviewSchema(MongoDBSchema):
     """
-    Schema para collection 'card_reviews' — um documento por evento de
-    revisão (ver D5 em openspec/changes/sprint-2-decks-cards/design.md).
+    Schema for the 'card_reviews' collection — one document per review
+    event.
 
     {
         "_id": ObjectId,
@@ -504,7 +502,7 @@ class CardReviewSchema(MongoDBSchema):
 
 class GenerationSessionSchema(MongoDBSchema):
     """
-    Schema para collection 'generation_sessions'.
+    Schema for the 'generation_sessions' collection.
 
     Estrutura do documento:
     {
@@ -525,16 +523,16 @@ class GenerationSessionSchema(MongoDBSchema):
     @staticmethod
     def to_document(session_data: Dict[str, Any]) -> Dict[str, Any]:
         """
-        Converte dados de sessão para documento MongoDB.
+        Convert session data to a MongoDB document.
 
         Args:
-            session_data: Dados da sessão (vindos de session.to_dict())
+            session_data: Session data (from session.to_dict())
 
         Returns:
             Documento MongoDB
         """
         document = {
-            "_id": ObjectId(),  # Gera um novo ObjectId
+            "_id": ObjectId(),  # Generate a new ObjectId
             "context": session_data["context"],
             "deck_id": (
                 uuid_to_object_id(session_data["deck_id"])
@@ -563,20 +561,20 @@ class GenerationSessionSchema(MongoDBSchema):
     @staticmethod
     def from_document(document: Dict[str, Any]) -> Dict[str, Any]:
         """
-        Converte documento MongoDB para dados de sessão.
+        Convert a MongoDB document to session data.
 
         Args:
             document: Documento MongoDB
 
         Returns:
-            Dados da sessão (para session.from_dict())
+            Session data (for session.from_dict())
         """
         session_data = {
             "id": GenerationSessionSchema.to_string_id(document["_id"]),
             "context": document["context"],
             "deck_id": GenerationSessionSchema.to_string_id(document["deck_id"]),
             "status": document["status"],
-            "generated_cards": [],  # Cards são carregados separadamente
+            "generated_cards": [],  # Cards are loaded separately
             "max_cards": document["max_cards"],
             "created_at": datetime_from_mongo(document["created_at"]),
             "updated_at": datetime_from_mongo(document["updated_at"]),
@@ -596,10 +594,10 @@ class GenerationSessionSchema(MongoDBSchema):
 
 class IndexDefinitions:
     """
-    Definições de índices para otimização das consultas MongoDB.
+    Index definitions that optimize MongoDB queries.
     """
 
-    # Índices para collection cards
+    # 'cards' collection indexes
     CARDS_INDEXES = [
         ("owner_id", 1),
         ("deck_id", 1),
@@ -617,7 +615,7 @@ class IndexDefinitions:
         ([("owner_id", 1), ("deleted_at", 1)], {}),
     ]
 
-    # Índices para collection decks
+    # 'decks' collection indexes
     DECKS_INDEXES = [
         ("owner_id", 1),
         ("title", 1),
@@ -629,7 +627,7 @@ class IndexDefinitions:
         ([("owner_id", 1), ("deleted_at", 1)], {}),
     ]
 
-    # Índices para collection categories
+    # 'categories' collection indexes
     CATEGORIES_INDEXES = [
         ("owner_id", 1),
         ("name", 1),
@@ -637,7 +635,7 @@ class IndexDefinitions:
         ([("owner_id", 1), ("deleted_at", 1)], {}),
     ]
 
-    # Índices para collection card_reviews
+    # 'card_reviews' collection indexes
     CARD_REVIEWS_INDEXES = [
         ("owner_id", 1),
         ("card_id", 1),
@@ -646,7 +644,7 @@ class IndexDefinitions:
         ([("owner_id", 1), ("deck_id", 1), ("reviewed_at", 1)], {}),
     ]
 
-    # Índices para collection generation_sessions
+    # 'generation_sessions' collection indexes
     SESSIONS_INDEXES = [
         ("deck_id", 1),
         ("status", 1),
@@ -660,10 +658,10 @@ class IndexDefinitions:
     @staticmethod
     def get_all_indexes() -> Dict[str, List]:
         """
-        Retorna todos os índices organizados por collection.
+        Return every index grouped by collection.
 
         Returns:
-            Dicionário com índices por collection
+            Dictionary of indexes per collection
         """
         return {
             "cards": IndexDefinitions.CARDS_INDEXES,

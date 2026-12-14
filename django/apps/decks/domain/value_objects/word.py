@@ -1,16 +1,16 @@
 """
-Objeto de Valor Word - Representa uma palavra em inglês
+Word value object - an English word
 
-Objetos de Valor são diferentes de Entidades:
-- Não têm identidade (são definidos pelo seu valor)
-- São imutáveis (não podem ser alterados)
-- São reutilizáveis em diferentes contextos
-- Têm validações específicas
+Value objects differ from entities:
+- They have no identity (they are defined by their value)
+- They are immutable (cannot be changed)
+- They are reusable across contexts
+- They have specific validations
 
-No caso de Word:
-- Deve ser uma string não vazia
-- Deve conter apenas letras, espaços e hífens
-- É normalizada (trim, lowercase para comparações)
+For Word:
+- Must be a non-empty string
+- Must contain only letters, spaces and hyphens
+- Is normalized (trim, lowercase for comparisons)
 """
 
 from dataclasses import dataclass
@@ -19,79 +19,79 @@ from typing import Optional
 from ..exceptions import DomainValidationError
 
 
-@dataclass(frozen=True)  # frozen=True torna o objeto imutável
+@dataclass(frozen=True)  # frozen=True makes the object immutable
 class Word:
     """
-    Objeto de valor que representa uma palavra em inglês.
+    Value object representing an English word.
 
-    Características:
-    - Imutável (frozen=True)
-    - Validado na criação
-    - Normalizado para comparações
+    Characteristics:
+    - Immutable (frozen=True)
+    - Validated on creation
+    - Normalized for comparisons
     """
 
     value: str
 
     def __post_init__(self):
         """
-        Valida e normaliza a palavra após a criação.
-        Como o objeto é frozen, usamos object.__setattr__ para modificar.
+        Validate and normalize the word after creation.
+        Since the object is frozen, we use object.__setattr__ to modify it.
         """
         if not self.value or not self.value.strip():
             raise DomainValidationError("Word cannot be empty")
 
-        # Remove espaços extras e normaliza
+        # Trim extra whitespace and normalize
         normalized_value = self.value.strip()
 
-        # Valida se contém apenas letras, espaços e hífens
+        # Check that it only contains letters, spaces and hyphens
         if not re.match(r"^[a-zA-Z\s\-]+$", normalized_value):
             raise DomainValidationError(
                 "Word can only contain letters, spaces and hyphens"
             )
 
-        # Remove espaços múltiplos
+        # Collapse repeated whitespace
         normalized_value = re.sub(r"\s+", " ", normalized_value)
 
-        # Define o valor normalizado
+        # Store the normalized value
         object.__setattr__(self, "value", normalized_value)
 
     @property
     def normalized(self) -> str:
         """
-        Retorna a versão normalizada da palavra (lowercase, sem espaços extras).
+        Return the normalized word (lowercase, no extra whitespace).
         """
         return self.value.lower().strip()
 
     @property
     def length(self) -> int:
         """
-        Retorna o comprimento da palavra.
+        Return the word length.
         """
         return len(self.value)
 
     @property
     def word_count(self) -> int:
         """
-        Retorna o número de palavras (para frases).
+        Return the number of words (for phrases).
         """
         return len(self.value.split())
 
     def is_single_word(self) -> bool:
         """
-        Verifica se é uma única palavra (não uma frase).
+        Check whether it is a single word (not a phrase).
         """
         return self.word_count == 1
 
     def is_phrase(self) -> bool:
         """
-        Verifica se é uma frase (múltiplas palavras).
+        Check whether it is a phrase (multiple words).
         """
         return self.word_count > 1
 
     def starts_with_vowel(self) -> bool:
         """
-        Verifica se a palavra começa com vogal.
-        Útil para regras gramaticais (a/an).
+        Check whether the word starts with a vowel.
+        Useful for grammar rules (a/an).
         """
         if not self.is_single_word():
             return False
@@ -101,7 +101,7 @@ class Word:
 
     def to_dict(self) -> dict:
         """
-        Converte para dicionário para serialização.
+        Convert to a dictionary for serialization.
         """
         return {
             "value": self.value,
@@ -113,7 +113,7 @@ class Word:
     @classmethod
     def from_dict(cls, data: dict) -> "Word":
         """
-        Cria um Word a partir de um dicionário.
+        Build a Word from a dictionary.
         """
         return cls(value=data["value"])
 
@@ -125,7 +125,7 @@ class Word:
 
     def __eq__(self, other) -> bool:
         """
-        Comparação baseada no valor normalizado.
+        Comparison based on the normalized value.
         """
         if not isinstance(other, Word):
             return False
@@ -133,6 +133,6 @@ class Word:
 
     def __hash__(self) -> int:
         """
-        Hash baseado no valor normalizado.
+        Hash based on the normalized value.
         """
         return hash(self.normalized)

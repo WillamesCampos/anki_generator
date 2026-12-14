@@ -1,9 +1,9 @@
 """
-Serviço de Qualidade de Cards
+Card Quality Service
 
-Este serviço de domínio é responsável por avaliar a qualidade dos cards gerados,
-aplicando regras de negócio para garantir que os cards atendam aos padrões
-de qualidade esperados.
+This domain service evaluates the quality of generated cards, applying
+business rules to make sure cards meet the expected quality
+standards.
 """
 
 from typing import List, Tuple, Dict
@@ -15,20 +15,20 @@ from ..entities.card import Card
 
 class QualityLevel(Enum):
     """
-    Níveis de qualidade para um card.
+    Quality levels for a card.
     """
 
     EXCELLENT = "excellent"  # Qualidade excelente
     GOOD = "good"  # Qualidade boa
-    FAIR = "fair"  # Qualidade razoável
+    FAIR = "fair"  # Acceptable quality
     POOR = "poor"  # Qualidade ruim
-    INVALID = "invalid"  # Card inválido
+    INVALID = "invalid"  # Invalid card
 
 
 @dataclass
 class QualityReport:
     """
-    Relatório de qualidade de um card.
+    Quality report for a card.
     """
 
     card: Card
@@ -41,17 +41,17 @@ class QualityReport:
 
 class CardQualityService:
     """
-    Serviço para avaliação da qualidade de cards.
+    Card quality evaluation service.
 
-    Este serviço implementa diferentes critérios de qualidade:
-    - Comprimento e complexidade da palavra
-    - Qualidade da tradução
-    - Adequação do exemplo
-    - Diversidade do vocabulário
+    This service applies several quality criteria:
+    - Word length and complexity
+    - Translation quality
+    - Example suitability
+    - Vocabulary diversity
     - Clareza e utilidade
     """
 
-    # Configurações de qualidade
+    # Quality settings
     MIN_WORD_LENGTH = 3
     MAX_WORD_LENGTH = 50
     MIN_EXAMPLE_LENGTH = 10
@@ -59,7 +59,7 @@ class CardQualityService:
     MIN_TRANSLATION_LENGTH = 2
     MAX_TRANSLATION_LENGTH = 100
 
-    # Pesos para cálculo do score
+    # Score weights
     WORD_WEIGHT = 0.2
     TRANSLATION_WEIGHT = 0.3
     EXAMPLE_WEIGHT = 0.4
@@ -69,20 +69,20 @@ class CardQualityService:
         self, card: Card, context_cards: List[Card] = None
     ) -> QualityReport:
         """
-        Avalia a qualidade de um card.
+        Evaluate a card's quality.
 
         Args:
-            card: Card para avaliar
-            context_cards: Cards do contexto (para análise de diversidade)
+            card: Card to evaluate
+            context_cards: Context cards (for diversity analysis)
 
         Returns:
-            Relatório de qualidade
+            Quality report
         """
         issues = []
         suggestions = []
         metrics = {}
 
-        # Avalia a palavra
+        # Evaluate the word
         word_score, word_issues, word_suggestions = self._evaluate_word(
             card.front.value
         )
@@ -90,7 +90,7 @@ class CardQualityService:
         suggestions.extend(word_suggestions)
         metrics["word_score"] = word_score
 
-        # Avalia a tradução
+        # Evaluate the translation
         translation_score, translation_issues, translation_suggestions = (
             self._evaluate_translation(card.back.value)
         )
@@ -98,7 +98,7 @@ class CardQualityService:
         suggestions.extend(translation_suggestions)
         metrics["translation_score"] = translation_score
 
-        # Avalia o exemplo
+        # Evaluate the example
         example_score, example_issues, example_suggestions = self._evaluate_example(
             card.front_description,
             card.back_description,
@@ -107,7 +107,7 @@ class CardQualityService:
         suggestions.extend(example_suggestions)
         metrics["example_score"] = example_score
 
-        # Avalia diversidade (se há cards de contexto)
+        # Evaluate diversity (when there are context cards)
         diversity_score = 1.0
         if context_cards:
             diversity_score = self._evaluate_diversity(card, context_cards)
@@ -121,7 +121,7 @@ class CardQualityService:
             + diversity_score * self.DIVERSITY_WEIGHT
         )
 
-        # Determina nível de qualidade
+        # Determine the quality level
         quality_level = self._determine_quality_level(overall_score, issues)
 
         return QualityReport(
@@ -135,10 +135,10 @@ class CardQualityService:
 
     def _evaluate_word(self, word: str) -> Tuple[float, List[str], List[str]]:
         """
-        Avalia a qualidade da palavra.
+        Evaluate the word's quality.
 
         Args:
-            word: Palavra para avaliar
+            word: Word to evaluate
 
         Returns:
             Tupla (score, issues, suggestions)
@@ -151,18 +151,18 @@ class CardQualityService:
 
         # Verifica comprimento
         if word_length < self.MIN_WORD_LENGTH:
-            issues.append(f"Palavra muito curta ({word_length} caracteres)")
+            issues.append(f"Word is too short ({word_length} characters)")
             score -= 0.3
         elif word_length > self.MAX_WORD_LENGTH:
-            issues.append(f"Palavra muito longa ({word_length} caracteres)")
+            issues.append(f"Word is too long ({word_length} characters)")
             score -= 0.2
 
-        # Verifica se contém apenas letras e espaços
+        # Check that it only contains letters and spaces
         if not word.replace(" ", "").isalpha():
-            issues.append("Palavra contém caracteres inválidos")
+            issues.append("Word contains invalid characters")
             score -= 0.4
 
-        # Verifica se é muito comum (palavras muito básicas)
+        # Check whether it is too common (very basic words)
         common_words = {
             "the",
             "and",
@@ -178,17 +178,15 @@ class CardQualityService:
             "by",
         }
         if word.lower() in common_words:
-            issues.append("Palavra muito comum, considere algo mais específico")
-            suggestions.append("Use palavras mais específicas e úteis para aprendizado")
+            issues.append("Word is too common; consider something more specific")
+            suggestions.append("Use more specific words that are useful for learning")
             score -= 0.2
 
-        # Verifica se é uma palavra única (não frase muito longa)
+        # Check that it is a single word (not an overly long phrase)
         word_count = len(word.split())
         if word_count > 5:
-            issues.append(
-                "Frase muito longa, considere usar uma palavra ou frase mais curta"
-            )
-            suggestions.append("Mantenha foco em uma palavra ou frase curta")
+            issues.append("Phrase is too long; consider a shorter word or phrase")
+            suggestions.append("Keep the focus on a single word or short phrase")
             score -= 0.3
 
         return max(0.0, min(1.0, score)), issues, suggestions
@@ -197,10 +195,10 @@ class CardQualityService:
         self, translation: str
     ) -> Tuple[float, List[str], List[str]]:
         """
-        Avalia a qualidade da tradução.
+        Evaluate the translation's quality.
 
         Args:
-            translation: Tradução para avaliar
+            translation: Translation to evaluate
 
         Returns:
             Tupla (score, issues, suggestions)
@@ -213,13 +211,13 @@ class CardQualityService:
 
         # Verifica comprimento
         if translation_length < self.MIN_TRANSLATION_LENGTH:
-            issues.append(f"Tradução muito curta ({translation_length} caracteres)")
+            issues.append(f"Translation is too short ({translation_length} characters)")
             score -= 0.4
         elif translation_length > self.MAX_TRANSLATION_LENGTH:
-            issues.append(f"Tradução muito longa ({translation_length} caracteres)")
+            issues.append(f"Translation is too long ({translation_length} characters)")
             score -= 0.2
 
-        # Verifica se contém apenas caracteres válidos
+        # Check that it only contains valid characters
         if (
             not translation.replace(" ", "")
             .replace(",", "")
@@ -228,19 +226,21 @@ class CardQualityService:
             .replace(")", "")
             .isalpha()
         ):
-            issues.append("Tradução contém caracteres inválidos")
+            issues.append("Translation contains invalid characters")
             score -= 0.3
 
-        # Verifica se tem múltiplas traduções (isso é bom)
+        # Check for multiple translations (a good thing)
         if "," in translation or ";" in translation:
             score += 0.1
-            suggestions.append("Boa! Múltiplas traduções aumentam o valor do card")
+            suggestions.append(
+                "Nice! Multiple translations make the card more valuable"
+            )
 
-        # Verifica se é muito genérica
-        generic_translations = {"coisa", "algo", "item", "objeto", "elemento"}
+        # Check whether it is too generic
+        generic_translations = {"thing", "something", "item", "object", "element"}
         if any(gen in translation.lower() for gen in generic_translations):
-            issues.append("Tradução muito genérica")
-            suggestions.append("Use traduções mais específicas e precisas")
+            issues.append("Translation is too generic")
+            suggestions.append("Use more specific and precise translations")
             score -= 0.2
 
         return max(0.0, min(1.0, score)), issues, suggestions
@@ -249,11 +249,11 @@ class CardQualityService:
         self, original: str, translated: str
     ) -> Tuple[float, List[str], List[str]]:
         """
-        Avalia a qualidade do exemplo.
+        Evaluate the example's quality.
 
         Args:
-            original: Frase original em inglês
-            translated: Tradução da frase
+            original: Original English sentence
+            translated: Translation of the sentence
 
         Returns:
             Tupla (score, issues, suggestions)
@@ -265,22 +265,22 @@ class CardQualityService:
         original_length = len(original)
         translated_length = len(translated)
 
-        # Verifica comprimento da frase original
+        # Check the original sentence length
         if original_length < self.MIN_EXAMPLE_LENGTH:
-            issues.append(f"Exemplo muito curto ({original_length} caracteres)")
+            issues.append(f"Example is too short ({original_length} characters)")
             score -= 0.4
         elif original_length > self.MAX_EXAMPLE_LENGTH:
-            issues.append(f"Exemplo muito longo ({original_length} caracteres)")
+            issues.append(f"Example is too long ({original_length} characters)")
             score -= 0.2
 
-        # Verifica comprimento da tradução
+        # Check the translation length
         if translated_length < self.MIN_EXAMPLE_LENGTH:
             issues.append(
-                f"Tradução do exemplo muito curta ({translated_length} caracteres)"
+                f"Example translation is too short ({translated_length} characters)"
             )
             score -= 0.3
 
-        # Verifica se o exemplo é muito genérico
+        # Check whether the example is too generic
         generic_examples = [
             "this is a",
             "that is a",
@@ -289,60 +289,60 @@ class CardQualityService:
             "there is a",
         ]
         if any(gen in original.lower() for gen in generic_examples):
-            issues.append("Exemplo muito genérico")
-            suggestions.append("Use exemplos mais específicos e contextualizados")
+            issues.append("Example is too generic")
+            suggestions.append("Use more specific, contextualized examples")
             score -= 0.3
 
-        # Verifica se o exemplo contém a palavra
+        # Check whether the example contains the word
         words_in_example = original.lower().split()
         if len(words_in_example) > 0:
-            # Verifica se pelo menos uma palavra do exemplo é relevante
-            # (isso seria melhorado com análise mais sofisticada)
+            # Check that at least one word of the example is relevant
+            # (this would improve with more sophisticated analysis)
             score += 0.1
 
         return max(0.0, min(1.0, score)), issues, suggestions
 
     def _evaluate_diversity(self, card: Card, context_cards: List[Card]) -> float:
         """
-        Avalia a diversidade do card em relação aos cards de contexto.
+        Evaluate the card's diversity against the context cards.
 
         Args:
-            card: Card para avaliar
-            context_cards: Cards do contexto
+            card: Card to evaluate
+            context_cards: Context cards
 
         Returns:
-            Score de diversidade (0.0 a 1.0)
+            Diversity score (0.0 to 1.0)
         """
         if not context_cards:
             return 1.0
 
-        # Verifica similaridade com outros cards
+        # Check similarity with other cards
         similar_count = 0
         total_cards = len(context_cards)
 
         for context_card in context_cards:
-            # Verifica se as palavras são muito similares
+            # Check whether the words are too similar
             if card.front.normalized == context_card.front.normalized:
                 similar_count += 1
-            # Verifica se as traduções são muito similares
+            # Check whether the translations are too similar
             elif card.back.normalized == context_card.back.normalized:
                 similar_count += 1
 
-        # Calcula score de diversidade
+        # Compute the diversity score
         diversity_ratio = 1.0 - (similar_count / total_cards)
 
         return max(0.0, min(1.0, diversity_ratio))
 
     def _determine_quality_level(self, score: float, issues: List[str]) -> QualityLevel:
         """
-        Determina o nível de qualidade baseado no score e issues.
+        Determine the quality level from the score and issues.
 
         Args:
-            score: Score geral de qualidade
-            issues: Lista de problemas encontrados
+            score: Overall quality score
+            issues: Issues found
 
         Returns:
-            Nível de qualidade
+            Quality level
         """
         if score >= 0.9 and len(issues) == 0:
             return QualityLevel.EXCELLENT
@@ -357,18 +357,18 @@ class CardQualityService:
 
     def batch_evaluate(self, cards: List[Card]) -> List[QualityReport]:
         """
-        Avalia múltiplos cards em lote.
+        Evaluate multiple cards in a batch.
 
         Args:
-            cards: Lista de cards para avaliar
+            cards: Cards to evaluate
 
         Returns:
-            Lista de relatórios de qualidade
+            Quality reports
         """
         reports = []
 
         for i, card in enumerate(cards):
-            # Usa os outros cards como contexto
+            # Use the other cards as context
             context_cards = cards[:i] + cards[i + 1 :]
             report = self.evaluate_card(card, context_cards)
             reports.append(report)
@@ -377,13 +377,13 @@ class CardQualityService:
 
     def get_quality_statistics(self, reports: List[QualityReport]) -> Dict[str, any]:
         """
-        Gera estatísticas de qualidade para uma lista de relatórios.
+        Build quality statistics for a list of reports.
 
         Args:
-            reports: Lista de relatórios de qualidade
+            reports: Quality reports
 
         Returns:
-            Dicionário com estatísticas
+            Dictionary with statistics
         """
         if not reports:
             return {}

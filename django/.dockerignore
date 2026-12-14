@@ -1,4 +1,4 @@
-# Segredos - nunca devem ir para dentro da imagem (ver <ponto_critico id="gestao-de-segredos">)
+# Secrets — must never be baked into the image
 .env
 *.env
 !config.example.env
@@ -8,10 +8,10 @@ __pycache__/
 *.pyc
 .pytest_cache/
 
-# Ambiente local / ferramentas de dev
+# Local environment / dev tooling
 .python-version
 .git/
 .gitignore
 
-# Não usado pelo runtime da imagem
+# Not used by the image at runtime
 README.md

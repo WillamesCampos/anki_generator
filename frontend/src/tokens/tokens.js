@@ -1,6 +1,6 @@
-// Tokens de design extraídos de refs/Ashley_files/style.css — ver AUDIT.md
-// para a fonte de cada valor. Nenhum valor aqui deve ser editado sem
-// atualizar a auditoria correspondente.
+// Design tokens (colors, typography, spacing) — see AUDIT.md for the
+// rationale behind each value. Do not edit a value without updating the
+// audit.
 
 export const colors = {
   accent: "rgb(255, 152, 0)",
@@ -22,8 +22,8 @@ export const typography = {
   fontFamily: '"Outfit", sans-serif',
   fontSizeBase: "16px",
   lineHeightBase: "150%",
-  // Escala adaptada da cascata de headlines do template (86px -> 34px),
-  // proporcionalmente reduzida para contexto de dashboard — ver AUDIT.md.
+  // Headline scale adapted from the reference (86px -> 34px), scaled down
+  // proportionally for a dashboard context — see AUDIT.md.
   fontSizeXl: "32px",
   fontSizeLg: "22px",
   fontSizeMd: "18px",
@@ -42,6 +42,6 @@ export const spacing = {
 
 export const radius = {
   pill: "70px",
-  card: "16px", // adaptado de 40px — ver nota em AUDIT.md
+  card: "16px", // adapted from 40px — see the note in AUDIT.md
   circle: "50%",
 };

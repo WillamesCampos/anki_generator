@@ -18,9 +18,9 @@ import "./Sidebar.css";
 const NAV_ITEMS = [
   { to: "/", label: "Home", icon: House, end: true },
   { to: "/decks", label: "Decks", icon: Layers3 },
-  { to: "/categorias", label: "Categorias", icon: Tags },
-  { to: "/relatorios", label: "Relatórios", icon: ChartColumn },
-  { to: "/chat-ia", label: "Chat com IA", icon: Bot },
+  { to: "/categories", label: "Categories", icon: Tags },
+  { to: "/reports", label: "Reports", icon: ChartColumn },
+  { to: "/ai-chat", label: "AI Chat", icon: Bot },
 ];
 
 const COLLAPSED_KEY = "anki_generator_sidebar_collapsed";
@@ -62,15 +62,15 @@ export default function Sidebar() {
 
   async function handleLogout() {
     await logout().catch(() => {
-      // logout() já limpa os tokens locais mesmo se a chamada ao backend
-      // falhar (ex.: já expirado) — ver api/auth.js
+      // logout() already clears local tokens even if the backend call fails
+      // (e.g. already expired) — see api/auth.js
     });
     markLoggedOut();
     navigate("/login", { replace: true });
   }
 
   return (
-    <nav aria-label="Navegação principal" className={`sidebar${collapsed ? " sidebar--collapsed" : ""}`}>
+    <nav aria-label="Main navigation" className={`sidebar${collapsed ? " sidebar--collapsed" : ""}`}>
       <div className="sidebar__header">
         <div className="sidebar__brand">
           {collapsed ? (
@@ -86,10 +86,10 @@ export default function Sidebar() {
           type="button"
           className="sidebar__toggle"
           onClick={toggleCollapsed}
-          aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
+          aria-label={collapsed ? "Expand menu" : "Collapse menu"}
           aria-expanded={!collapsed}
           aria-controls="sidebar-navigation-list"
-          title={collapsed ? "Expandir menu" : "Recolher menu"}
+          title={collapsed ? "Expand menu" : "Collapse menu"}
         >
           <ToggleIcon
             className="sidebar__toggle-icon"
@@ -130,7 +130,7 @@ export default function Sidebar() {
             type="button"
             className="sidebar__link sidebar__logout"
             onClick={handleLogout}
-            aria-label={collapsed ? "Sair" : undefined}
+            aria-label={collapsed ? "Sign out" : undefined}
           >
             <LogOut
               className="sidebar__item-icon"
@@ -139,8 +139,8 @@ export default function Sidebar() {
               aria-hidden="true"
               focusable="false"
             />
-            <span className="sidebar__link-label">Sair</span>
-            <span className="sidebar__tooltip" aria-hidden="true">Sair</span>
+            <span className="sidebar__link-label">Sign out</span>
+            <span className="sidebar__tooltip" aria-hidden="true">Sign out</span>
           </button>
         </li>
       </ul>

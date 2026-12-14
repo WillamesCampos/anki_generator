@@ -1,8 +1,8 @@
 """
-Interface IGenerationSessionRepository - Define operações de persistência para GenerationSessions
+IGenerationSessionRepository interface - persistence operations for GenerationSessions
 
-Esta interface define todas as operações necessárias para persistir e recuperar
-sessões de geração do banco de dados.
+This interface defines every operation needed to persist and load
+generation sessions from the database.
 """
 
 import uuid
@@ -13,24 +13,24 @@ from ..entities.generation_session import GenerationSession, GenerationStatus
 
 class IGenerationSessionRepository(ABC):
     """
-    Interface para repositório de GenerationSessions.
+    GenerationSession repository interface.
 
-    Define todas as operações de persistência necessárias para a entidade GenerationSession.
+    Defines every persistence operation the GenerationSession entity needs.
     """
 
     @abstractmethod
     def save(self, session: GenerationSession) -> GenerationSession:
         """
-        Salva uma sessão de geração no banco de dados.
+        Save a generation session to the database.
 
         Args:
-            session: Sessão a ser salva
+            session: Session to save
 
         Returns:
-            Sessão salva (com ID gerado se for nova)
+            The saved session (with a generated ID if new)
 
         Raises:
-            RepositoryError: Se houver erro na persistência
+            RepositoryError: If persistence fails
         """
         pass
 
@@ -39,69 +39,68 @@ class IGenerationSessionRepository(ABC):
         self, session_id: uuid.UUID, owner_id: str
     ) -> Optional[GenerationSession]:
         """
-        Busca uma sessão pelo ID. `owner_id` é repassado ao `CardRepository`
-        ao carregar `generated_cards` — desde a Sprint 2, todo acesso a
-        `Card` exige owner_id (ver D1 em
-        openspec/changes/sprint-2-decks-cards/design.md); `GenerationSession`
-        em si continua sem campo de dono próprio (D5).
+        Find a session by ID. `owner_id` is passed on to `CardRepository`
+        when loading `generated_cards`, since every `Card` access requires
+        an owner_id; `GenerationSession` itself still has no owner field of
+        its own.
 
         Args:
-            session_id: ID da sessão
-            owner_id: dono dos cards do deck associado
+            session_id: Session ID
+            owner_id: owner of the associated deck's cards
 
         Returns:
-            Sessão se encontrada, None caso contrário
+            The session if found, None otherwise
 
         Raises:
-            RepositoryError: Se houver erro na consulta
+            RepositoryError: If the query fails
         """
         pass
 
     @abstractmethod
     def find_by_deck_id(self, deck_id: uuid.UUID) -> List[GenerationSession]:
         """
-        Busca todas as sessões de um deck.
+        Find every session of a deck.
 
         Args:
-            deck_id: ID do deck
+            deck_id: Deck ID
 
         Returns:
-            Lista de sessões do deck
+            The deck's sessions
 
         Raises:
-            RepositoryError: Se houver erro na consulta
+            RepositoryError: If the query fails
         """
         pass
 
     @abstractmethod
     def find_by_status(self, status: GenerationStatus) -> List[GenerationSession]:
         """
-        Busca sessões por status.
+        Find sessions by status.
 
         Args:
-            status: Status das sessões
+            status: Session status
 
         Returns:
-            Lista de sessões com o status especificado
+            Sessions with the given status
 
         Raises:
-            RepositoryError: Se houver erro na consulta
+            RepositoryError: If the query fails
         """
         pass
 
     @abstractmethod
     def find_by_context(self, context: str) -> List[GenerationSession]:
         """
-        Busca sessões por contexto.
+        Find sessions by context.
 
         Args:
-            context: Contexto para buscar
+            context: Context to search for
 
         Returns:
-            Lista de sessões que usam o contexto
+            Sessions using the context
 
         Raises:
-            RepositoryError: Se houver erro na consulta
+            RepositoryError: If the query fails
         """
         pass
 
@@ -110,16 +109,16 @@ class IGenerationSessionRepository(ABC):
         self, deck_id: Optional[uuid.UUID] = None
     ) -> List[GenerationSession]:
         """
-        Busca sessões ativas (não finalizadas).
+        Find active (unfinished) sessions.
 
         Args:
-            deck_id: ID do deck (opcional, para filtrar por deck)
+            deck_id: Deck ID (optional, to filter by deck)
 
         Returns:
-            Lista de sessões ativas
+            Active sessions
 
         Raises:
-            RepositoryError: Se houver erro na consulta
+            RepositoryError: If the query fails
         """
         pass
 
@@ -128,16 +127,16 @@ class IGenerationSessionRepository(ABC):
         self, deck_id: Optional[uuid.UUID] = None
     ) -> List[GenerationSession]:
         """
-        Busca sessões finalizadas (concluídas, falhadas ou canceladas).
+        Find finished sessions (completed, failed or cancelled).
 
         Args:
-            deck_id: ID do deck (opcional, para filtrar por deck)
+            deck_id: Deck ID (optional, to filter by deck)
 
         Returns:
-            Lista de sessões finalizadas
+            Finished sessions
 
         Raises:
-            RepositoryError: Se houver erro na consulta
+            RepositoryError: If the query fails
         """
         pass
 
@@ -146,142 +145,142 @@ class IGenerationSessionRepository(ABC):
         self, limit: int = 10, deck_id: Optional[uuid.UUID] = None
     ) -> List[GenerationSession]:
         """
-        Busca as sessões mais recentes.
+        Find the most recent sessions.
 
         Args:
-            limit: Número máximo de sessões a retornar
-            deck_id: ID do deck (opcional, para filtrar por deck)
+            limit: Maximum number of sessions to return
+            deck_id: Deck ID (optional, to filter by deck)
 
         Returns:
-            Lista de sessões ordenadas por data de criação (mais recentes primeiro)
+            Sessions sorted by creation date (newest first)
 
         Raises:
-            RepositoryError: Se houver erro na consulta
+            RepositoryError: If the query fails
         """
         pass
 
     @abstractmethod
     def update(self, session: GenerationSession) -> GenerationSession:
         """
-        Atualiza uma sessão existente.
+        Update an existing session.
 
         Args:
-            session: Sessão com dados atualizados
+            session: Session with updated data
 
         Returns:
-            Sessão atualizada
+            The updated session
 
         Raises:
-            RepositoryError: Se houver erro na atualização
-            SessionNotFoundError: Se a sessão não existir
+            RepositoryError: If the update fails
+            SessionNotFoundError: If the session does not exist
         """
         pass
 
     @abstractmethod
     def delete(self, session_id: uuid.UUID) -> bool:
         """
-        Remove uma sessão do banco de dados.
+        Remove a session from the database.
 
         Args:
-            session_id: ID da sessão a ser removida
+            session_id: ID of the session to remove
 
         Returns:
-            True se a sessão foi removida, False se não foi encontrada
+            True if the session was removed, False if it was not found
 
         Raises:
-            RepositoryError: Se houver erro na remoção
+            RepositoryError: If the removal fails
         """
         pass
 
     @abstractmethod
     def delete_by_deck_id(self, deck_id: uuid.UUID) -> int:
         """
-        Remove todas as sessões de um deck.
+        Remove every session of a deck.
 
         Args:
-            deck_id: ID do deck
+            deck_id: Deck ID
 
         Returns:
-            Número de sessões removidas
+            Number of sessions removed
 
         Raises:
-            RepositoryError: Se houver erro na remoção
+            RepositoryError: If the removal fails
         """
         pass
 
     @abstractmethod
     def count(self) -> int:
         """
-        Conta o total de sessões no banco.
+        Count all sessions in the database.
 
         Returns:
-            Número total de sessões
+            Total number of sessions
 
         Raises:
-            RepositoryError: Se houver erro na contagem
+            RepositoryError: If the count fails
         """
         pass
 
     @abstractmethod
     def count_by_deck_id(self, deck_id: uuid.UUID) -> int:
         """
-        Conta o número de sessões de um deck.
+        Count a deck's sessions.
 
         Args:
-            deck_id: ID do deck
+            deck_id: Deck ID
 
         Returns:
-            Número de sessões do deck
+            Number of sessions in the deck
 
         Raises:
-            RepositoryError: Se houver erro na contagem
+            RepositoryError: If the count fails
         """
         pass
 
     @abstractmethod
     def count_by_status(self, status: GenerationStatus) -> int:
         """
-        Conta o número de sessões com um status específico.
+        Count sessions with a given status.
 
         Args:
-            status: Status das sessões
+            status: Session status
 
         Returns:
-            Número de sessões com o status
+            Number of sessions with that status
 
         Raises:
-            RepositoryError: Se houver erro na contagem
+            RepositoryError: If the count fails
         """
         pass
 
     @abstractmethod
     def exists(self, session_id: uuid.UUID) -> bool:
         """
-        Verifica se uma sessão existe.
+        Check whether a session exists.
 
         Args:
-            session_id: ID da sessão
+            session_id: Session ID
 
         Returns:
-            True se a sessão existe, False caso contrário
+            True if the session exists, False otherwise
 
         Raises:
-            RepositoryError: Se houver erro na verificação
+            RepositoryError: If the check fails
         """
         pass
 
     @abstractmethod
     def cleanup_old_sessions(self, days_old: int = 30) -> int:
         """
-        Remove sessões antigas (para limpeza de dados).
+        Remove old sessions (data cleanup).
 
         Args:
-            days_old: Número de dias para considerar uma sessão como antiga
+            days_old: Age in days after which a session counts as old
 
         Returns:
-            Número de sessões removidas
+            Number of sessions removed
 
         Raises:
-            RepositoryError: Se houver erro na limpeza
+            RepositoryError: If the cleanup fails
         """
         pass

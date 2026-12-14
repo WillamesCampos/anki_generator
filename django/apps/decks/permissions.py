@@ -1,16 +1,13 @@
 """
-Autorização de decks/cards/categories/reviews (Sprint 5,
-`permissoes-grupo-sem-contenttype`).
+Authorization for decks/cards/categories/reviews.
 
-`Deck`/`Card`/`Category`/`CardReview` não são `models.Model` — sem
-`ContentType`, `Permission` automático do Django não se aplica a elas (ver
-D2 em openspec/changes/sprint-5-fundacoes-transversais/design.md). A
-autorização aqui é por `Group` (rótulo grosso de capacidade), não por
-`Permission` granular por ação: qualquer usuário autenticado pertencente a
-`AUTHORIZED_GROUPS` pode acessar essas views, sujeito ao isolamento por
-`owner_id` já existente em cada repositório/view. Desenhado para aceitar um
-grupo `ai_agent` (Sprint 10) só adicionando o nome a `AUTHORIZED_GROUPS`,
-sem mudar o mecanismo.
+`Deck`/`Card`/`Category`/`CardReview` are not `models.Model` — without a
+`ContentType`, Django's automatic `Permission`s do not apply to them.
+Authorization here is by `Group` (a coarse capability label), not by
+per-action `Permission`: any authenticated user in `AUTHORIZED_GROUPS` can
+use these views, still subject to the `owner_id` isolation in every
+repository/view. Designed so a future `ai_agent` group only needs to be
+added to `AUTHORIZED_GROUPS`, with no change to the mechanism.
 """
 
 from rest_framework.permissions import BasePermission
@@ -21,7 +18,7 @@ AUTHORIZED_GROUPS = {STANDARD_USER_GROUP}
 
 
 class HasAuthorizedGroup(BasePermission):
-    """Nega acesso a usuários autenticados sem grupo autorizado (distinto de 401)."""
+    """Deny authenticated users without an authorized group (distinct from 401)."""
 
     def has_permission(self, request, view):
         user = request.user

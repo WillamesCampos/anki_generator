@@ -17,9 +17,9 @@ export default function ForgotPasswordPage() {
     try {
       await requestPasswordReset(email);
     } catch {
-      // Ignorado de propósito: sempre mostra a mesma mensagem, com sucesso
-      // ou erro — o backend já não revela se o e-mail existe (sempre 200);
-      // o frontend segue o mesmo princípio, sem distinguir os dois casos.
+      // Ignored on purpose: always show the same message on success or
+      // error — the backend never reveals whether the e-mail exists (always
+      // 200), and the frontend follows the same principle.
     } finally {
       setSubmitting(false);
       setSubmitted(true);
@@ -28,11 +28,11 @@ export default function ForgotPasswordPage() {
 
   return (
     <main className="login-page">
-      <h1 className="login-page__title">Esqueci minha senha</h1>
+      <h1 className="login-page__title">Forgot my password</h1>
 
       {submitted ? (
         <p className="login-page__google-message">
-          Se esse e-mail estiver cadastrado, você vai receber um link para redefinir sua senha.
+          If that e-mail is registered, you will receive a link to reset your password.
         </p>
       ) : (
         <form className="login-page__form" onSubmit={handleSubmit}>
@@ -43,12 +43,12 @@ export default function ForgotPasswordPage() {
             onChange={(event) => setEmail(event.target.value)}
             required
           />
-          <Button type="submit">{submitting ? "Enviando…" : "Enviar link"}</Button>
+          <Button type="submit">{submitting ? "Sending…" : "Send link"}</Button>
         </form>
       )}
 
       <Link to="/login" className="login-page__divider">
-        Voltar ao login
+        Back to login
       </Link>
     </main>
   );

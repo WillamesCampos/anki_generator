@@ -1,10 +1,9 @@
 """
-Nomes de `Group` usados pela autorização (Sprint 5, `permissoes-grupo-sem-contenttype`).
+`Group` names used for authorization.
 
-Constante única compartilhada pela migration de dados, pelo signal de
-auto-atribuição (`signals.py`), pela `permission_classes` customizada
-(`permissions.py`) e pelo comando de seed — evita o nome literal
-"standard_user" espalhado e divergindo em algum desses lugares.
+A single constant shared by the data migration, the auto-assignment signal
+(`signals.py`), the custom `permission_classes` (`permissions.py`) and the
+seed command, so the literal "standard_user" never drifts between them.
 """
 
 STANDARD_USER_GROUP = "standard_user"

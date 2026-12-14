@@ -1,15 +1,11 @@
 """
-Purge de registros soft-deletados (Sprint 6, D4 em
-openspec/changes/sprint-6-ciclo-de-vida-deck-card/design.md).
+Purge of soft-deleted records.
 
-Primeira task Celery real do projeto — Celery Beat está instalado desde a
-Sprint 0 sem nunca ter executado nada. Roda diariamente via
+Runs daily via
 `CELERY_BEAT_SCHEDULE` (`core/settings/base.py`), removendo fisicamente
-`Deck`/`Card`/`Category` cuja `deleted_at` passou da janela de retenção de
-7 dias. Sem retry/DLQ: é idempotente por natureza (rodar de novo sobre
-registros já purgados simplesmente não encontra nada pra deletar), então
-`<ponto_critico id="idempotencia-revisao">` já está satisfeito por
-construção pra esse caso específico.
+`Deck`/`Card`/`Category` records whose `deleted_at` is past the 7-day
+retention window. No retry/DLQ needed: it is idempotent by nature (running
+again over already-purged records simply finds nothing to delete).
 """
 
 import logging
@@ -33,11 +29,11 @@ logger = logging.getLogger(__name__)
 @shared_task(name="apps.decks.tasks.purge_soft_deleted")
 def purge_soft_deleted() -> dict:
     """
-    Remove fisicamente `Deck`/`Card`/`Category` soft-deletados há mais de
-    `RETENTION_DAYS` dias. Cada coleção é purgada de forma independente —
-    não precisa de cascade aqui, porque o cascade (Deck→Card) já aconteceu
-    no momento da exclusão (`deleted_at` setado nos dois ao mesmo tempo),
-    então ambos cruzam a janela de retenção juntos.
+    Physically remove `Deck`/`Card`/`Category` records soft-deleted more
+    than `RETENTION_DAYS` days ago. Each collection is purged independently
+    — no cascade needed here, because the Deck→Card cascade already
+    happened at deletion time (`deleted_at` set on both at once), so both
+    cross the retention window together.
     """
     cutoff = datetime.now(timezone.utc) - timedelta(days=RETENTION_DAYS)
 
@@ -50,7 +46,7 @@ def purge_soft_deleted() -> dict:
         "cards_purged": cards_purged,
         "categories_purged": categories_purged,
     }
-    logger.info("purge_soft_deleted concluído: %s", result)
+    logger.info("purge_soft_deleted finished: %s", result)
 
     return result
 
@@ -64,19 +60,18 @@ def export_deck_task(
     export_id: str, owner_id: str, deck_id: str, content_hash: str, payload: dict
 ) -> dict:
     """
-    Gera o `.apkg` de um deck no `document-generator` e o guarda no S3
-    (Sprint 11, D1/D7).
+    Generate a deck's `.apkg` in `document-generator` and store it in S3.
 
-    Recebe o **snapshot** do payload (montado no `POST`) e nunca relê o
-    Mongo: se o deck for editado enquanto a task espera na fila, o arquivo
-    guardado sob `content_hash` continua sendo exatamente o que o hash
-    descreve. Qualquer falha (rede, HTTP, S3, limite de tempo) vira
-    `failed` no registro Redis e libera o conteúdo pra nova tentativa — a
-    task nunca propaga a exceção pro Celery, o status é o canal de erro.
+    Receives the payload **snapshot** (built on `POST`) and never rereads
+    Mongo: if the deck is edited while the task waits in the queue, the file
+    stored under `content_hash` is still exactly what the hash describes.
+    Any failure (network, HTTP, S3, time limit) becomes `failed` in the Redis
+    record and frees the content for a new attempt — the task never
+    propagates the exception to Celery; the status is the error channel.
     """
     if not export_records.touch_pending(export_id):
-        # o registro expirou enquanto a task esperava na fila: nada a fazer
-        logger.warning("export %s expirou antes de iniciar; ignorando", export_id)
+        # the record expired while the task waited in the queue: nothing to do
+        logger.warning("export %s expired before starting; skipping", export_id)
         return {"export_id": export_id, "status": "expired"}
 
     try:
@@ -99,5 +94,5 @@ def export_deck_task(
         return {"export_id": export_id, "status": export_records.FAILED}
 
     export_records.mark_completed(export_id, key)
-    logger.info("export %s concluído (%s)", export_id, key)
+    logger.info("export %s completed (%s)", export_id, key)
     return {"export_id": export_id, "status": export_records.COMPLETED}

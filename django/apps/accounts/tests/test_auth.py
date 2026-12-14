@@ -1,9 +1,8 @@
 """
-Cobre a blocklist de refresh token (D1 em design.md desta sprint). O
-handshake real com o Google (django-allauth) não é testado aqui — é
-integração com um provedor externo, fora do escopo de teste automatizado;
-o que importa testar é a emissão/revogação de JWT, que já assume um usuário
-autenticado.
+Covers the refresh-token blocklist. The real Google handshake
+(django-allauth) is not tested here — it is an external-provider integration,
+out of scope for automated tests. What matters is JWT issuing/revocation,
+which already assumes an authenticated user.
 """
 
 import pytest
@@ -43,7 +42,7 @@ def test_logout_revokes_refresh_token_and_blocks_future_refresh():
     assert logout_response.status_code == 200
     assert is_refresh_token_revoked(refresh["jti"]) is True
 
-    client.credentials()  # remove o header de auth pra chamada seguinte
+    client.credentials()  # drop the auth header for the next call
     refresh_response = client.post(
         "/api/v1/auth/token/refresh/", {"refresh": str(refresh)}, format="json"
     )

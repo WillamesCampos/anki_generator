@@ -9,13 +9,13 @@ vi.mock("./client", () => ({
   apiFetch: vi.fn(),
 }));
 
-describe("clientes de gerenciamento", () => {
+describe("management clients", () => {
   beforeEach(() => {
     apiFetch.mockReset();
   });
 
-  test("cria, atualiza e exclui decks nos endpoints versionados", async () => {
-    const payload = { title: "Inglês", daily_review_goal: 20 };
+  test("creates, updates and deletes decks on the versioned endpoints", async () => {
+    const payload = { title: "English", daily_review_goal: 20 };
 
     await createDeck(payload);
     await updateDeck("deck-1", payload);
@@ -36,7 +36,7 @@ describe("clientes de gerenciamento", () => {
     expect(apiFetch).toHaveBeenNthCalledWith(4, "/decks/deck-1/statistics/");
   });
 
-  test("lista cards do deck e executa suas mutations", async () => {
+  test("lists deck cards and runs their mutations", async () => {
     const payload = { front: "network", deck_id: "deck-1" };
 
     await fetchCardCount("deck-1");
@@ -60,14 +60,14 @@ describe("clientes de gerenciamento", () => {
     });
   });
 
-  test("lista e cria categorias", async () => {
+  test("lists and creates categories", async () => {
     await fetchCategories();
-    await createCategory({ name: "Idiomas" });
+    await createCategory({ name: "Languages" });
 
     expect(apiFetch).toHaveBeenNthCalledWith(1, "/categories/");
     expect(apiFetch).toHaveBeenNthCalledWith(2, "/categories/", {
       method: "POST",
-      body: JSON.stringify({ name: "Idiomas" }),
+      body: JSON.stringify({ name: "Languages" }),
     });
   });
 });

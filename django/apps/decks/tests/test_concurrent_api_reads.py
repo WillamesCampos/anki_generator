@@ -1,9 +1,9 @@
-"""Regressão da abertura de deck pela SPA (Sprint 7).
+"""Regression test for opening a deck from the SPA.
 
-O detalhe dispara leituras de Deck e Card próximas entre si. O bridge antigo
-(`async_to_sync` por chamada) criava um event loop diferente para cada request;
-como o singleton do Motor guardava um único client, uma chamada sobrescrevia a
-conexão da outra e produzia `RepositoryError`/500 de forma intermitente.
+The deck detail page fires Deck and Card reads close together. The old bridge
+(`async_to_sync` per call) created a different event loop for each request;
+since the Motor singleton held a single client, one call overwrote the
+other's connection and intermittently produced `RepositoryError`/500.
 """
 
 from concurrent.futures import ThreadPoolExecutor

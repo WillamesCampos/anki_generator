@@ -1,15 +1,15 @@
 """
-Interfaces dos Repositórios
+Repository Interfaces
 
-Os repositórios definem contratos para acesso a dados, seguindo o princípio
-da inversão de dependência. O domínio define as interfaces e a infraestrutura
-implementa essas interfaces.
+Repositories define data-access contracts, following the dependency
+inversion principle. The domain defines the interfaces and the infrastructure
+implements them.
 
-Características dos Repositórios:
-- Abstrações puras (sem implementação)
-- Contratos bem definidos
-- Independentes de tecnologia
-- Focam nas operações de negócio
+Repository characteristics:
+- Pure abstractions (no implementation)
+- Well-defined contracts
+- Technology-agnostic
+- Focused on business operations
 """
 
 from .icard_repository import ICardRepository

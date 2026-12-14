@@ -1,9 +1,7 @@
 """
-URLs do domínio de decks/cards. Versionamento (`/api/v1/`) é aplicado uma
-única vez em `core/urls.py`, no `include()` deste módulo — mesmo padrão do
-`API_PREFIX` usado nos microsserviços FastAPI (ver
-`<regra_obrigatoria id="versionamento-url-microservicos">` em
-PROMPT_REFINADO.md).
+Deck/card URLs. Versioning (`/api/v1/`) is applied once in `core/urls.py`,
+in this module's `include()` — the same pattern as the `API_PREFIX` used by
+the FastAPI microservices.
 """
 
 from django.urls import path

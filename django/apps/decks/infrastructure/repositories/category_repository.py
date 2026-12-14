@@ -1,7 +1,7 @@
 """
-Implementação MongoDB do CategoryRepository — mesmo padrão de owner_id
-obrigatório dos demais repositórios (ver D1/D6 em
-openspec/changes/sprint-2-decks-cards/design.md).
+MongoDB implementation of CategoryRepository — same mandatory owner_id
+pattern as the other repositories (see the "Architecture decisions"
+section in PRD.md).
 """
 
 import uuid
@@ -21,7 +21,7 @@ from apps.decks.infrastructure.schemas import (
 
 
 class CategoryRepository(ICategoryRepository):
-    """Implementação MongoDB do CategoryRepository."""
+    """MongoDB implementation of CategoryRepository."""
 
     def __init__(self):
         self._collection_name = "categories"
@@ -103,7 +103,7 @@ class CategoryRepository(ICategoryRepository):
             raise RepositoryError(f"Failed to update category: {e}")
 
     def delete(self, category_id: uuid.UUID, owner_id: str) -> bool:
-        """Soft delete (Sprint 6) — marca `deleted_at` e desvincula (não cascateia) os decks que a referenciam (ver D6 em design.md)."""
+        """Soft delete — sets `deleted_at` and unlinks (does not cascade to) the decks referencing it."""
         try:
             collection = self._get_collection()
             now = datetime.now(timezone.utc)
@@ -143,7 +143,7 @@ class CategoryRepository(ICategoryRepository):
             raise RepositoryError(f"Failed to check if category exists: {e}")
 
     def purge_soft_deleted(self, older_than: datetime) -> int:
-        """Remove fisicamente categorias com `deleted_at` anterior a `older_than` — não escopado por `owner_id` (job de manutenção varre todos os donos)."""
+        """Physically remove categories whose `deleted_at` is older than `older_than` — not scoped by `owner_id` (the maintenance job sweeps every owner)."""
         try:
             collection = self._get_collection()
             result = collection.delete_many(

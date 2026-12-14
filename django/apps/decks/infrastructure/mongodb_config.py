@@ -1,10 +1,10 @@
 """
-Configuração do Banco de Dados MongoDB
+MongoDB configuration
 
-Centraliza as configurações de conexão com o MongoDB usado para persistir
-decks, cards e estatísticas de estudo (ver `<persistencia>` em PROMPT_REFINADO.md).
-As variáveis de ambiente são carregadas pelo Django (`core/settings/base.py`) via
-`python-dotenv`, não aqui — este módulo só lê do `os.environ`.
+Centralizes the connection settings for the MongoDB instance that persists
+decks, cards and study statistics.
+Environment variables are loaded by Django (`core/settings/base.py`) via
+`python-dotenv`, not here — this module only reads `os.environ`.
 """
 
 import os
@@ -17,7 +17,7 @@ from apps.decks.infrastructure.exceptions import MongoConfigError
 @dataclass
 class MongoDBConfig:
     """
-    Configuração para conexão com MongoDB.
+    MongoDB connection settings.
     """
 
     host: str = "localhost"
@@ -40,7 +40,7 @@ class MongoDBConfig:
     @classmethod
     def from_env(cls) -> "MongoDBConfig":
         """
-        Cria configuração a partir de variáveis de ambiente.
+        Build the configuration from environment variables.
         """
         return cls(
             host=os.getenv("MONGODB_HOST", "localhost"),

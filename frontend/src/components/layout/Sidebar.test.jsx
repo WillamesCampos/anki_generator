@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event'
 import { AuthProvider } from '../../context/AuthContext'
 import Sidebar from './Sidebar'
 
-const NAV_LABELS = ['Home', 'Decks', 'Categorias', 'Relatórios', 'Chat com IA']
+const NAV_LABELS = ['Home', 'Decks', 'Categories', 'Reports', 'AI Chat']
 
 function installMatchMedia(matches) {
   const listeners = new Set()
@@ -45,8 +45,8 @@ function renderSidebar() {
   )
 }
 
-describe('Sidebar responsiva', () => {
-  test('recolhe automaticamente em viewport de tablet sem preferência manual', () => {
+describe('responsive Sidebar', () => {
+  test('auto-collapses on a tablet viewport without a manual preference', () => {
     installMatchMedia(true)
 
     renderSidebar()
@@ -54,7 +54,7 @@ describe('Sidebar responsiva', () => {
     expect(screen.getByRole('navigation')).toHaveClass('sidebar--collapsed')
   })
 
-  test('acompanha mudanças de viewport enquanto não existe preferência manual', () => {
+  test('follows viewport changes while there is no manual preference', () => {
     const mediaQuery = installMatchMedia(false)
     renderSidebar()
 
@@ -63,14 +63,14 @@ describe('Sidebar responsiva', () => {
     expect(screen.getByRole('navigation')).toHaveClass('sidebar--collapsed')
   })
 
-  test('expõe o estado acessível e preserva a preferência manual ao alternar', async () => {
+  test('exposes accessible state and keeps the manual preference when toggled', async () => {
     const user = userEvent.setup()
     localStorage.setItem('anki_generator_sidebar_collapsed', 'false')
     installMatchMedia(true)
     renderSidebar()
 
     const navigation = screen.getByRole('navigation')
-    const toggle = screen.getByRole('button', { name: 'Recolher menu' })
+    const toggle = screen.getByRole('button', { name: 'Collapse menu' })
     const navigationList = document.getElementById('sidebar-navigation-list')
     const icon = toggle.querySelector('svg')
 
@@ -79,7 +79,7 @@ describe('Sidebar responsiva', () => {
     expect(navigationList?.tagName).toBe('UL')
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(toggle).toHaveAttribute('aria-controls', 'sidebar-navigation-list')
-    expect(toggle).toHaveAttribute('title', 'Recolher menu')
+    expect(toggle).toHaveAttribute('title', 'Collapse menu')
     expect(icon).toHaveAttribute('aria-hidden', 'true')
     expect(icon).toHaveAttribute('focusable', 'false')
     expect(icon).toHaveClass('lucide-chevrons-left')
@@ -87,14 +87,14 @@ describe('Sidebar responsiva', () => {
     await user.click(toggle)
 
     expect(navigation).toHaveClass('sidebar--collapsed')
-    expect(screen.getByRole('button', { name: 'Expandir menu' })).toBe(toggle)
+    expect(screen.getByRole('button', { name: 'Expand menu' })).toBe(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(toggle).toHaveAttribute('title', 'Expandir menu')
+    expect(toggle).toHaveAttribute('title', 'Expand menu')
     expect(toggle.querySelector('svg')).toHaveClass('lucide-chevrons-right')
     expect(localStorage.getItem('anki_generator_sidebar_collapsed')).toBe('true')
   })
 
-  test('mostra ícone e nome em todos os itens quando o menu está aberto', () => {
+  test('shows icon and name on every item when the menu is open', () => {
     localStorage.setItem('anki_generator_sidebar_collapsed', 'false')
     installMatchMedia(false)
     renderSidebar()
@@ -105,11 +105,11 @@ describe('Sidebar responsiva', () => {
       expect(link.querySelector('.sidebar__link-label')).toHaveTextContent(label)
     })
 
-    const logoutButton = screen.getByRole('button', { name: 'Sair' })
+    const logoutButton = screen.getByRole('button', { name: 'Sign out' })
     expect(logoutButton.querySelector('.sidebar__item-icon')).toHaveAttribute('aria-hidden', 'true')
   })
 
-  test('mantém nomes completos e tooltips no menu recolhido', () => {
+  test('keeps full names and tooltips in the collapsed menu', () => {
     localStorage.setItem('anki_generator_sidebar_collapsed', 'true')
     installMatchMedia(false)
     renderSidebar()
@@ -122,6 +122,6 @@ describe('Sidebar responsiva', () => {
       expect(link.querySelector('.sidebar__tooltip')).toHaveAttribute('aria-hidden', 'true')
     })
 
-    expect(screen.getByRole('button', { name: 'Sair' })).toHaveAttribute('aria-label', 'Sair')
+    expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute('aria-label', 'Sign out')
   })
 })

@@ -13,15 +13,15 @@ from app.routes.decks import router as decks_router
 from app.routes.documents import router as documents_router
 from app.routes.health import router as health_router
 
-# `<regra_obrigatoria id="versionamento-url">`: toda URL DEVE ser versionada,
-# incluindo health checks, em todos os serviços (não só no Django).
+# Every URL is versioned, health checks included, in every service (not
+# only Django).
 API_PREFIX = "/document-generator/v1"
 
 
 def create_app() -> FastAPI:
     app = FastAPI(
         title="Document Generator API",
-        description="Microsserviço de geração de documentos (relatórios PDF, exportação Anki)",
+        description="Document generation microservice (PDF reports, Anki export)",
         version="0.1.0",
         docs_url="/docs",
         redoc_url="/redoc",

@@ -1,13 +1,12 @@
 """
-Serializers do domínio de decks/cards — todos `serializers.Serializer`
-puros, nunca `ModelSerializer` (que exige um Django Model real): o dado
-vive em MongoDB via repositórios pymongo (síncronos), não no ORM (ver D2 em
-openspec/changes/sprint-2-decks-cards/design.md). `create()`/`update()`
-delegam diretamente ao repositório correspondente (D3/D9).
+Deck/card domain serializers — all plain `serializers.Serializer`, never
+`ModelSerializer` (which requires a real Django Model): the data lives in
+MongoDB via (synchronous) pymongo repositories, not in the ORM.
+`create()`/`update()` delegate straight to the matching repository.
 
-`owner_id` nunca é aceito como input do cliente — sempre vem de
-`self.context["request"].user`, no mesmo espírito do `AuditSerializerMixin`
-da Sprint 1 (apps/accounts/audit.py).
+`owner_id` is never accepted as client input — it always comes from
+`self.context["request"].user`, in the same spirit as
+`AuditSerializerMixin` (apps/accounts/audit.py).
 """
 
 from datetime import datetime, timezone
@@ -92,11 +91,10 @@ class DeckSerializer(serializers.Serializer):
 
 class CardSerializer(serializers.Serializer):
     """
-    `front`/`back`/`front_description`/`back_description` são campos
-    de entrada planos — o Card real guarda objetos de valor (`Word`,
-    `Translation`), por isso a representação de saída é montada
-    manualmente em `to_representation`, em vez de depender do mapeamento
-    automático de atributo do DRF.
+    `front`/`back`/`front_description`/`back_description` are flat input
+    fields — the real Card stores value objects (`Word`, `Translation`), so
+    the output representation is built by hand in `to_representation`
+    instead of relying on DRF's automatic attribute mapping.
     """
 
     id = serializers.UUIDField(read_only=True)
@@ -174,13 +172,13 @@ class CardSerializer(serializers.Serializer):
 
 
 class CardReviewRequestSerializer(serializers.Serializer):
-    """Body de `POST /api/v1/cards/{id}/review/`."""
+    """Body of `POST /api/v1/cards/{id}/review/`."""
 
     rating = serializers.ChoiceField(choices=sorted(VALID_RATINGS))
 
 
 class CardReviewSerializer(serializers.Serializer):
-    """Representação de saída de um `CardReview` já persistido."""
+    """Output representation of a persisted `CardReview`."""
 
     def to_representation(self, instance) -> dict:
         return instance.to_dict()
