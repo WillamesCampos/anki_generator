@@ -48,7 +48,7 @@ def test_deck_update_refreshes_updated_by_keeps_created_by(client_a, owner_a):
     )
     deck_id = create_response.data["id"]
 
-    client_a.patch(f"/api/v1/decks/{deck_id}/", {"title": "Renomeado"}, format="json")
+    client_a.patch(f"/api/v1/decks/{deck_id}/", {"title": "Renamed"}, format="json")
 
     deck = DeckRepository().find_by_id(deck_id, str(owner_a.id))
 

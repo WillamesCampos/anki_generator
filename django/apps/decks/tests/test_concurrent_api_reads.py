@@ -26,7 +26,7 @@ def get_and_close(client, path):
 def test_deck_detail_and_card_count_support_concurrent_reads(client_a, owner_a):
     create_response = client_a.post(
         "/api/v1/decks/",
-        {"title": "Deck concorrente"},
+        {"title": "Concurrent deck"},
         format="json",
     )
     assert create_response.status_code == 201

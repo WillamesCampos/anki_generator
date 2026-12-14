@@ -110,7 +110,7 @@ class CardSchema(MongoDBSchema):
     """
     Schema for the 'cards' collection.
 
-    Estrutura do documento:
+    Document structure:
     {
         "_id": ObjectId,
         "front": {
@@ -145,7 +145,7 @@ class CardSchema(MongoDBSchema):
             card_data: Card data (from card.to_dict())
 
         Returns:
-            Documento MongoDB
+            MongoDB document
         """
         document = {
             "_id": ObjectId(),  # Generate a new ObjectId
@@ -189,7 +189,7 @@ class CardSchema(MongoDBSchema):
             ),
         }
 
-        # Adiciona audio_path se existir
+        # Add audio_path when present
         if card_data.get("audio_path"):
             document["audio_path"] = {
                 "path": card_data["audio_path"]["path"],
@@ -205,7 +205,7 @@ class CardSchema(MongoDBSchema):
         Convert a MongoDB document to card data.
 
         Args:
-            document: Documento MongoDB
+            document: MongoDB document
 
         Returns:
             Card data (for card.from_dict())
@@ -265,7 +265,7 @@ class CardSchema(MongoDBSchema):
             ),
         }
 
-        # Adiciona audio_path se existir
+        # Add audio_path when present
         if document.get("audio_path"):
             card_data["audio_path"] = {
                 "path": document["audio_path"]["path"],
@@ -296,7 +296,7 @@ class DeckSchema(MongoDBSchema):
     """
     Schema for the 'decks' collection.
 
-    Estrutura do documento:
+    Document structure:
     {
         "_id": ObjectId,
         "title": string,
@@ -318,7 +318,7 @@ class DeckSchema(MongoDBSchema):
             deck_data: Deck data (from deck.to_dict())
 
         Returns:
-            Documento MongoDB
+            MongoDB document
         """
         return {
             "_id": ObjectId(),  # Generate a new ObjectId
@@ -351,7 +351,7 @@ class DeckSchema(MongoDBSchema):
         Convert a MongoDB document to deck data.
 
         Args:
-            document: Documento MongoDB
+            document: MongoDB document
 
         Returns:
             Deck data (for deck.from_dict())
@@ -504,7 +504,7 @@ class GenerationSessionSchema(MongoDBSchema):
     """
     Schema for the 'generation_sessions' collection.
 
-    Estrutura do documento:
+    Document structure:
     {
         "_id": ObjectId,
         "context": string,
@@ -529,7 +529,7 @@ class GenerationSessionSchema(MongoDBSchema):
             session_data: Session data (from session.to_dict())
 
         Returns:
-            Documento MongoDB
+            MongoDB document
         """
         document = {
             "_id": ObjectId(),  # Generate a new ObjectId
@@ -547,7 +547,7 @@ class GenerationSessionSchema(MongoDBSchema):
             "is_finished": session_data["is_finished"],
         }
 
-        # Adiciona campos opcionais
+        # Add optional fields
         if session_data.get("completed_at"):
             document["completed_at"] = datetime.fromisoformat(
                 session_data["completed_at"]
@@ -564,7 +564,7 @@ class GenerationSessionSchema(MongoDBSchema):
         Convert a MongoDB document to session data.
 
         Args:
-            document: Documento MongoDB
+            document: MongoDB document
 
         Returns:
             Session data (for session.from_dict())
@@ -582,7 +582,7 @@ class GenerationSessionSchema(MongoDBSchema):
             "is_finished": document["is_finished"],
         }
 
-        # Adiciona campos opcionais
+        # Add optional fields
         if document.get("completed_at"):
             session_data["completed_at"] = datetime_from_mongo(document["completed_at"])
 

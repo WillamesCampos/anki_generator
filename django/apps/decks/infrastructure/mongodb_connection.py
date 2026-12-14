@@ -93,7 +93,7 @@ class MongoDBConnectionManager:
             self._test_connection()
 
             print(
-                f"✅ MongoDB conectado: {self._config.host}:{self._config.port}/{self._config.database}"
+                f"✅ MongoDB connected: {self._config.host}:{self._config.port}/{self._config.database}"
             )
 
         except (ConnectionFailure, ServerSelectionTimeoutError) as e:
@@ -108,7 +108,7 @@ class MongoDBConnectionManager:
             self._client.close()
             self._client = None
             self._database = None
-            print("🔌 MongoDB desconectado")
+            print("🔌 MongoDB disconnected")
 
     def _test_connection(self) -> None:
         """
@@ -134,7 +134,7 @@ class MongoDBConnectionManager:
             return {"status": "disconnected", "error": "Not connected to MongoDB"}
 
         try:
-            # Ping no servidor
+            # Ping the server
             ping_result = self._client.admin.command("ping")
 
             # Server information
@@ -168,7 +168,7 @@ class MongoDBConnectionManager:
         Return the MongoDB client.
 
         Returns:
-            Cliente MongoClient
+            MongoClient client
 
         Raises:
             MongoNotConnectedError: If not connected
@@ -183,7 +183,7 @@ class MongoDBConnectionManager:
         Return the MongoDB database.
 
         Returns:
-            Banco Database
+            Database
 
         Raises:
             MongoNotConnectedError: If not connected
@@ -246,7 +246,7 @@ class MongoDBConnectionManager:
             raise MongoNotConnectedError("MongoDB not connected. Call connect() first.")
 
         self.database.drop_collection(collection_name)
-        print(f"🗑️ Collection '{collection_name}' removida")
+        print(f"🗑️ Collection '{collection_name}' dropped")
 
     def get_database_info(self) -> Dict[str, Any]:
         """
@@ -260,7 +260,7 @@ class MongoDBConnectionManager:
 
         db_stats = self._database.command("dbStats")
 
-        # Lista collections
+        # List collections
         collections = self._database.list_collection_names()
 
         return {
@@ -283,7 +283,7 @@ def get_mongodb_manager() -> MongoDBConnectionManager:
     Return the global MongoDB manager instance.
 
     Returns:
-        Gerenciador MongoDB
+        MongoDB manager
     """
     return mongodb_manager
 
@@ -298,7 +298,7 @@ def ensure_mongodb_connection() -> MongoDBConnectionManager:
     client it created.
 
     Returns:
-        Gerenciador MongoDB conectado
+        Connected MongoDB manager
 
     Raises:
         ConnectionFailure: If the connection cannot be established

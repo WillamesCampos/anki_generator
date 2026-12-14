@@ -106,7 +106,7 @@ def test_stale_content_pointer_without_a_record_is_recovered():
     first = start()
     cache.delete(
         export_records.by_id_key(first.export_id)
-    )  # registro expirou, ponteiro ficou
+    )  # the record expired, the pointer stayed
 
     second = start()
 

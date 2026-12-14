@@ -312,7 +312,7 @@ EXPORT_DOWNLOAD_URL_TTL_SECONDS = int(
     os.environ.get("EXPORT_DOWNLOAD_URL_TTL_SECONDS", "900")
 )
 
-# Redis do cache do Django e do estado do circuit breaker (`core/resilience.py`).
+# Redis for Django's cache and the circuit breaker state (`core/resilience.py`).
 REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/1")
 
 CACHES = {

@@ -214,11 +214,11 @@ def test_after_the_cooldown_one_call_goes_through_and_success_closes_the_breaker
     time.sleep(1.2)
 
     probe = Operation(response(200))
-    assert call_with_resilience("svc", probe).status_code == 200  # meio-aberto
+    assert call_with_resilience("svc", probe).status_code == 200  # half-open
     assert probe.calls == 1
     assert (
         call_with_resilience("svc", Operation(response(200))).status_code == 200
-    )  # fechou
+    )  # closed
 
 
 def test_a_failed_probe_after_the_cooldown_reopens_the_breaker(settings):

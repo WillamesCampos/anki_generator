@@ -44,7 +44,7 @@ def test_failed_generation_leaves_no_files_behind(tmp_path, monkeypatch):
 
         def save(self, path):
             if self.text == "boom":
-                raise RuntimeError("gTTS fora do ar")
+                raise RuntimeError("gTTS is down")
             super().save(path)
 
     monkeypatch.setattr("app.generator.gTTS", ExplodingTTS)

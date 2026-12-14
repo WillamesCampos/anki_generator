@@ -113,7 +113,7 @@ def generate_deck_package(
         Path of the `.apkg`, inside the call's working directory.
 
     Raises:
-        ValueError: se `cards` estiver vazio.
+        ValueError: if `cards` is empty.
     """
     if not cards:
         raise ValueError("cards cannot be empty")

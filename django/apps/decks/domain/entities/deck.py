@@ -24,7 +24,7 @@ class Deck:
     """
     The Deck entity represents a collection of Anki cards.
 
-    Atributos:
+    Attributes:
     - title: Deck title
     - id: Unique identifier (UUID)
     - description: Optional deck description
@@ -41,7 +41,7 @@ class Deck:
     # Entity unique identity
     id: uuid.UUID = field(default_factory=uuid.uuid4)
 
-    # Campos opcionais
+    # Optional fields
     description: str = ""
     category_id: Optional[uuid.UUID] = None
 
@@ -51,7 +51,7 @@ class Deck:
     # Settings
     max_cards_per_generation: int = 10
 
-    # Metadados
+    # Metadata
     created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
@@ -157,7 +157,7 @@ class Deck:
         # Append the card to the list
         self.cards.append(card)
 
-        # Atualiza timestamp
+        # Update the timestamp
         self.updated_at = datetime.now(timezone.utc)
 
     def add_cards(self, cards: List[Card]) -> None:

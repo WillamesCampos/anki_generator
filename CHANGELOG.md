@@ -12,6 +12,7 @@ touches code must update this file (enforced by the `changelog-check` CI job).
 - `LANGUAGE_CODE` is now `en-us`; the SPA declares `lang="en"`.
 - `PRD.md` rewritten as a single English product document that absorbs the key decisions and rules from the former planning prompts.
 - `changelog-check` denylist updated for the new documentation layout.
+- Consistency pass on the remaining comments, docstrings, MongoDB/export log messages and test fixtures in the domain, infrastructure and test layers.
 
 ### Removed
 - Internal planning artifacts (`PROMPT_BRUTO.md`, `PROMPT_REFINADO.md`, `ETAPAS_PROJETO.md`, `openspec/`, `docs/superpowers/`); they remain available in git history.

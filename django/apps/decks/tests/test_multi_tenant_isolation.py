@@ -38,7 +38,7 @@ def _build_card(owner_id, deck_id) -> Card:
 def test_deck_cross_tenant_access_is_blocked(owner_a, owner_b):
     owner_id_a, owner_id_b = str(owner_a.id), str(owner_b.id)
 
-    deck = DeckRepository().save(Deck(title="Secreto", owner_id=owner_id_a))
+    deck = DeckRepository().save(Deck(title="Secret", owner_id=owner_id_a))
 
     assert DeckRepository().find_by_id(deck.id, owner_id_a) is not None
     assert DeckRepository().find_by_id(deck.id, owner_id_b) is None
