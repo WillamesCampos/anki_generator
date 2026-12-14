@@ -18,10 +18,10 @@ class QualityLevel(Enum):
     Quality levels for a card.
     """
 
-    EXCELLENT = "excellent"  # Qualidade excelente
-    GOOD = "good"  # Qualidade boa
+    EXCELLENT = "excellent"  # Excellent quality
+    GOOD = "good"  # Good quality
     FAIR = "fair"  # Acceptable quality
-    POOR = "poor"  # Qualidade ruim
+    POOR = "poor"  # Poor quality
     INVALID = "invalid"  # Invalid card
 
 
@@ -48,7 +48,7 @@ class CardQualityService:
     - Translation quality
     - Example suitability
     - Vocabulary diversity
-    - Clareza e utilidade
+    - Clarity and usefulness
     """
 
     # Quality settings
@@ -113,7 +113,7 @@ class CardQualityService:
             diversity_score = self._evaluate_diversity(card, context_cards)
         metrics["diversity_score"] = diversity_score
 
-        # Calcula score geral
+        # Compute the overall score
         overall_score = (
             word_score * self.WORD_WEIGHT
             + translation_score * self.TRANSLATION_WEIGHT
@@ -149,7 +149,7 @@ class CardQualityService:
 
         word_length = len(word)
 
-        # Verifica comprimento
+        # Check the length
         if word_length < self.MIN_WORD_LENGTH:
             issues.append(f"Word is too short ({word_length} characters)")
             score -= 0.3
@@ -209,7 +209,7 @@ class CardQualityService:
 
         translation_length = len(translation)
 
-        # Verifica comprimento
+        # Check the length
         if translation_length < self.MIN_TRANSLATION_LENGTH:
             issues.append(f"Translation is too short ({translation_length} characters)")
             score -= 0.4

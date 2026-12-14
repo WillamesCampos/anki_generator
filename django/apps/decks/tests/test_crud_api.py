@@ -39,10 +39,10 @@ def test_deck_update_and_delete(client_a):
 
     cache.clear()
     response = client_a.patch(
-        f"/api/v1/decks/{deck_id}/", {"title": "Deck Renomeado"}, format="json"
+        f"/api/v1/decks/{deck_id}/", {"title": "Renamed deck"}, format="json"
     )
     assert response.status_code == 200
-    assert response.data["title"] == "Deck Renomeado"
+    assert response.data["title"] == "Renamed deck"
 
     cache.clear()
     response = client_a.delete(f"/api/v1/decks/{deck_id}/")
@@ -76,7 +76,7 @@ def test_card_create_and_update(client_a):
         "/api/v1/cards/",
         {
             "front": "server",
-            "back": "servidor",
+            "back": "server",
             "front_description": "The server crashed twice today.",
             "back_description": "The server went down twice today.",
             "deck_id": deck_id,
@@ -97,7 +97,7 @@ def test_card_create_and_update(client_a):
 
 @pytest.mark.django_db
 def test_card_list_filtered_by_deck(client_a):
-    response = client_a.post("/api/v1/decks/", {"title": "Deck Filtro"}, format="json")
+    response = client_a.post("/api/v1/decks/", {"title": "Filter deck"}, format="json")
     deck_id = response.data["id"]
 
     cache.clear()
@@ -122,7 +122,7 @@ def test_card_list_filtered_by_deck(client_a):
 @pytest.mark.django_db
 def test_card_list_is_paginated_ten_at_a_time(client_a, owner_a):
     owner_id = str(owner_a.id)
-    deck = DeckRepository().save(Deck(title="Deck paginado", owner_id=owner_id))
+    deck = DeckRepository().save(Deck(title="Paginated deck", owner_id=owner_id))
 
     fronts = [
         "alpha",

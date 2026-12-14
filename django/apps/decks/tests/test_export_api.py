@@ -209,7 +209,7 @@ def test_editing_a_card_invalidates_the_cache(client_a, owner_a, delay):
     export_records.mark_completed(first, "exports/k.apkg")
 
     edit = client_a.patch(
-        f"/api/v1/cards/{cards[0].id}/", {"back": "editada"}, format="json"
+        f"/api/v1/cards/{cards[0].id}/", {"back": "edited"}, format="json"
     )
     assert edit.status_code == 200
     response = client_a.post(export_url(deck))

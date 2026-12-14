@@ -41,7 +41,7 @@ class GenerationSessionRepository(IGenerationSessionRepository):
 
     def _get_collection(self) -> Collection:
         """
-        Retorna a collection MongoDB.
+        Return the MongoDB collection.
 
         Returns:
             Collection MongoDB
@@ -510,7 +510,7 @@ class GenerationSessionRepository(IGenerationSessionRepository):
         try:
             collection = self._get_collection()
 
-            # Calcula data limite
+            # Compute the cutoff date
             cutoff_date = datetime.now(timezone.utc) - timedelta(days=days_old)
 
             # Remove old sessions that are already finished

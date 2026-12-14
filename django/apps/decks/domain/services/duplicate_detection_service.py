@@ -20,7 +20,7 @@ class DuplicateDetectionService:
 
     It implements several strategies to detect similar cards:
     - Exact word comparison
-    - Similaridade textual (difflib)
+    - Text similarity (difflib)
     - Context analysis
     - Similar-translation checks
     """
@@ -84,7 +84,7 @@ class DuplicateDetectionService:
         Args:
             front: Front to check
             owner_id: card owner (multi-tenant isolation)
-            deck_id: ID do deck (opcional)
+            deck_id: deck ID (optional)
 
         Returns:
             Cards with the same word
@@ -114,7 +114,7 @@ class DuplicateDetectionService:
         for card in all_cards:
             card_front_normalized = card.front.normalized
 
-            # Calcula similaridade usando difflib
+            # Compute similarity with difflib
             similarity = SequenceMatcher(
                 None, front_normalized, card_front_normalized
             ).ratio()
@@ -137,7 +137,7 @@ class DuplicateDetectionService:
         - Example similarity (weight 0.1)
 
         Args:
-            card1: Primeiro card
+            card1: First card
             card2: Segundo card
 
         Returns:
@@ -160,7 +160,7 @@ class DuplicateDetectionService:
             self._normalize_text(card2.front_description),
         ).ratio()
 
-        # Calcula score ponderado
+        # Compute the weighted score
         weighted_score = (
             front_similarity * 0.6
             + back_similarity * 0.3
@@ -177,7 +177,7 @@ class DuplicateDetectionService:
             text: Text to normalize
 
         Returns:
-            Texto normalizado
+            Normalized text
         """
         if not text:
             return ""
@@ -198,7 +198,7 @@ class DuplicateDetectionService:
         Check whether two translations are similar.
 
         Args:
-            back1: Primeiro back
+            back1: First back
             back2: Segundo back
             threshold: Similarity threshold
 
@@ -218,7 +218,7 @@ class DuplicateDetectionService:
 
         Args:
             front: Original front
-            existing_cards: Cards existentes similares
+            existing_cards: Similar existing cards
 
         Returns:
             Suggested alternatives
@@ -227,13 +227,13 @@ class DuplicateDetectionService:
 
         # For a single word, suggest variations
         if len(front.split()) == 1:
-            # Adiciona sufixos comuns
+            # Add common suffixes
             suffixes = ["ing", "ed", "s", "ly"]
             for suffix in suffixes:
                 if not front.endswith(suffix):
                     suggestions.append(f"{front}{suffix}")
 
-            # Adiciona prefixos comuns
+            # Add common prefixes
             prefixes = ["un", "re", "pre", "mis"]
             for prefix in prefixes:
                 if not front.startswith(prefix):
@@ -282,14 +282,14 @@ class DuplicateDetectionService:
         problems = []
 
         for existing_card in existing_cards:
-            # Verifica duplicata exata
+            # Check for an exact duplicate
             if card.front.normalized == existing_card.front.normalized:
                 problems.append(
                     f"Front '{card.front.value}' already exists in card {existing_card.id}"
                 )
                 continue
 
-            # Verifica similaridade alta
+            # Check for high similarity
             similarity = self._calculate_similarity(card, existing_card)
             if similarity > 0.9:
                 problems.append(

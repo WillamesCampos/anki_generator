@@ -27,7 +27,7 @@ class Card:
     """
     The Card entity represents a single Anki card.
 
-    Atributos:
+    Attributes:
     - front: main content of the card front
     - back: main content of the card back
     - front_description: description/context shown on the front
@@ -56,10 +56,10 @@ class Card:
     # Entity unique identity
     id: uuid.UUID = field(default_factory=uuid.uuid4)
 
-    # Campos opcionais
+    # Optional fields
     audio_path: Optional[AudioPath] = None
 
-    # Metadados
+    # Metadata
     context: str = ""
     deck_id: Optional[uuid.UUID] = None
     tags: List[str] = field(default_factory=list)

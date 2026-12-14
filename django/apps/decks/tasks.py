@@ -2,7 +2,7 @@
 Purge of soft-deleted records.
 
 Runs daily via
-`CELERY_BEAT_SCHEDULE` (`core/settings/base.py`), removendo fisicamente
+`CELERY_BEAT_SCHEDULE` (`core/settings/base.py`), physically deleting
 `Deck`/`Card`/`Category` records whose `deleted_at` is past the 7-day
 retention window. No retry/DLQ needed: it is idempotent by nature (running
 again over already-purged records simply finds nothing to delete).
@@ -89,7 +89,7 @@ def export_deck_task(
         key = export_storage.export_key(owner_id, deck_id, content_hash)
         export_storage.upload_apkg(key, response.content)
     except Exception:
-        logger.exception("export %s falhou", export_id)
+        logger.exception("export %s failed", export_id)
         export_records.mark_failed(export_id)
         return {"export_id": export_id, "status": export_records.FAILED}
 

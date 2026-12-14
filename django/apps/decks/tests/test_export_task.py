@@ -86,10 +86,10 @@ def test_export_call_uses_its_own_long_read_timeout(s3_bucket, pending_export):
 @pytest.mark.parametrize(
     "failure",
     [
-        {"side_effect": requests.ConnectionError("document-generator fora do ar")},
+        {"side_effect": requests.ConnectionError("document-generator is down")},
         {"side_effect": requests.Timeout("read timeout")},
         {"return_value": http_response(status=500, content=b"boom")},
-        {"return_value": http_response(status=400, content=b"cards vazios")},
+        {"return_value": http_response(status=400, content=b"empty cards")},
         {"return_value": http_response(status=401, content=b"invalid jwt")},
     ],
 )

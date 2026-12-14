@@ -32,7 +32,7 @@ def export(deck_id, cards, tmp_path, title="Deck"):
 
 def test_same_deck_exported_twice_keeps_deck_and_model_ids(tmp_path):
     first = export(DECK_A, [make_card(CARD_1)], tmp_path)
-    second = export(DECK_A, [make_card(CARD_1, back="oi (editado)")], tmp_path)
+    second = export(DECK_A, [make_card(CARD_1, back="hi (edited)")], tmp_path)
 
     assert first["deck_ids"] == second["deck_ids"]
     assert first["model_ids"] == second["model_ids"]

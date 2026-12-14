@@ -95,7 +95,7 @@ def test_deck_statistics_are_zeroed_without_reviews(client_a, owner_a):
 def test_deck_statistics_hide_another_tenants_deck(client_a, owner_b):
     deck = DeckRepository().save(
         Deck(
-            title="Deck privado",
+            title="Private deck",
             owner_id=str(owner_b.id),
         )
     )
@@ -108,7 +108,7 @@ def test_deck_statistics_hide_another_tenants_deck(client_a, owner_b):
 @pytest.mark.django_db
 def test_deck_statistics_exclude_reviews_from_soft_deleted_cards(client_a, owner_a):
     owner_id = str(owner_a.id)
-    deck = DeckRepository().save(Deck(title="Deck ativo", owner_id=owner_id))
+    deck = DeckRepository().save(Deck(title="Active deck", owner_id=owner_id))
     active_card = _save_card(owner_id, deck.id, "active")
     deleted_card = _save_card(owner_id, deck.id, "deleted")
     _save_review(active_card, owner_id, "easy")

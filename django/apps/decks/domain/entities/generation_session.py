@@ -2,7 +2,7 @@
 GenerationSession entity - tracks a card-generation session
 
 A GenerationSession is a card-generation session based on a context.
-Ela controla:
+It tracks:
 - The context provided by the user
 - The cards generated in the session
 - The session status (in progress, completed, etc.)
@@ -36,7 +36,7 @@ class GenerationSession:
     """
     The GenerationSession entity tracks a card-generation session.
 
-    Atributos:
+    Attributes:
     - context: Context provided by the user
     - deck_id: Associated deck ID
     - id: Unique session identifier
@@ -56,12 +56,12 @@ class GenerationSession:
     # Entity unique identity
     id: uuid.UUID = field(default_factory=uuid.uuid4)
 
-    # Status e controle
+    # Status and control
     status: GenerationStatus = GenerationStatus.PENDING
     generated_cards: List[Card] = field(default_factory=list)
     max_cards: int = 10
 
-    # Metadados
+    # Metadata
     created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     completed_at: Optional[datetime] = None
@@ -196,7 +196,7 @@ class GenerationSession:
         # Add the card
         self.generated_cards.append(card)
 
-        # Atualiza timestamp
+        # Update the timestamp
         self.updated_at = datetime.now(timezone.utc)
 
     def complete_generation(self) -> None:

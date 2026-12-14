@@ -23,7 +23,7 @@ class AudioPath:
     Characteristics:
     - Immutable (frozen=True)
     - Validated on creation
-    - Suporta diferentes formatos
+    - Supports several formats
     """
 
     path: str
@@ -164,7 +164,7 @@ class AudioPath:
             directory: Directory (optional)
 
         Returns:
-            AudioPath criado
+            The created AudioPath
         """
         if directory:
             full_path = os.path.join(directory, filename)

@@ -26,8 +26,8 @@ describe('apiFetch', () => {
   })
 
   test('does not send a stored access token on the login request', async () => {
-    setTokens({ access: 'token-velho-invalido', refresh: 'refresh-velho' })
-    const fetchMock = mockFetchOnce({ access: 'novo', refresh: 'novo', user: {} })
+    setTokens({ access: 'stale-invalid-token', refresh: 'stale-refresh' })
+    const fetchMock = mockFetchOnce({ access: 'new', refresh: 'new', user: {} })
 
     await apiFetch('/auth/login/', { method: 'POST', body: '{}' })
 
@@ -36,8 +36,8 @@ describe('apiFetch', () => {
   })
 
   test('does not send a stored access token on the Google login request', async () => {
-    setTokens({ access: 'token-velho-invalido', refresh: 'refresh-velho' })
-    const fetchMock = mockFetchOnce({ access: 'novo', refresh: 'novo', user: {} })
+    setTokens({ access: 'stale-invalid-token', refresh: 'stale-refresh' })
+    const fetchMock = mockFetchOnce({ access: 'new', refresh: 'new', user: {} })
 
     await apiFetch('/auth/google/', { method: 'POST', body: '{}' })
 
@@ -46,12 +46,12 @@ describe('apiFetch', () => {
   })
 
   test('sends the stored access token on regular authenticated requests', async () => {
-    setTokens({ access: 'token-valido', refresh: 'refresh-valido' })
+    setTokens({ access: 'valid-token', refresh: 'valid-refresh' })
     const fetchMock = mockFetchOnce({ results: [] })
 
     await apiFetch('/decks/')
 
     const [, requestInit] = fetchMock.mock.calls[0]
-    expect(requestInit.headers.Authorization).toBe('Bearer token-valido')
+    expect(requestInit.headers.Authorization).toBe('Bearer valid-token')
   })
 })

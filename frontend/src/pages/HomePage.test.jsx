@@ -39,7 +39,7 @@ vi.mock("react-chartjs-2", () => ({
 
 const LAST_DECK = {
   id: "deck-last",
-  title: "Hospedagem e Transporte",
+  title: "Lodging and Transport",
   description: "Travel vocabulary",
 };
 
@@ -73,7 +73,7 @@ describe("home statistics", () => {
   test("uses the last deck's full history instead of adding up other decks' reviews", async () => {
     renderHome();
 
-    expect(await screen.findByText("Hospedagem e Transporte")).toBeInTheDocument();
+    expect(await screen.findByText("Lodging and Transport")).toBeInTheDocument();
     const chart = await screen.findByRole("img", {
       name: "Home rating distribution",
     });
@@ -112,7 +112,7 @@ describe("home statistics", () => {
 
     renderHome();
 
-    expect(await screen.findByText("Hospedagem e Transporte")).toBeInTheDocument();
+    expect(await screen.findByText("Lodging and Transport")).toBeInTheDocument();
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Could not load statistics for the last deck.",
     );
@@ -144,7 +144,7 @@ describe("paths to the study screen", () => {
 
     renderHome();
 
-    await screen.findByText("Hospedagem e Transporte");
+    await screen.findByText("Lodging and Transport");
 
     const continueLink = screen.getByRole("link", { name: "Continue studying" });
     expect(continueLink).toHaveAttribute(
