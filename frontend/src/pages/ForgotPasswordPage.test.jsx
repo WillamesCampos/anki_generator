@@ -18,40 +18,40 @@ function renderPage() {
   );
 }
 
-describe("esqueci minha senha", () => {
+describe("forgot password", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  test("envia o e-mail e mostra a mesma mensagem em caso de sucesso", async () => {
+  test("sends the e-mail and shows the same message on success", async () => {
     const user = userEvent.setup();
     requestPasswordReset.mockResolvedValue({ detail: "ok" });
 
     renderPage();
 
     await user.type(screen.getByLabelText("E-mail"), "ana@example.com");
-    await user.click(screen.getByRole("button", { name: "Enviar link" }));
+    await user.click(screen.getByRole("button", { name: "Send link" }));
 
     expect(
       await screen.findByText(
-        "Se esse e-mail estiver cadastrado, você vai receber um link para redefinir sua senha.",
+        "If that e-mail is registered, you will receive a link to reset your password.",
       ),
     ).toBeInTheDocument();
     expect(requestPasswordReset).toHaveBeenCalledWith("ana@example.com");
   });
 
-  test("mostra a mesma mensagem mesmo se a chamada falhar (não revela se o e-mail existe)", async () => {
+  test("shows the same message even when the call fails (never reveals whether the e-mail exists)", async () => {
     const user = userEvent.setup();
     requestPasswordReset.mockRejectedValue(new Error("network error"));
 
     renderPage();
 
-    await user.type(screen.getByLabelText("E-mail"), "nao-existe@example.com");
-    await user.click(screen.getByRole("button", { name: "Enviar link" }));
+    await user.type(screen.getByLabelText("E-mail"), "does-not-exist@example.com");
+    await user.click(screen.getByRole("button", { name: "Send link" }));
 
     expect(
       await screen.findByText(
-        "Se esse e-mail estiver cadastrado, você vai receber um link para redefinir sua senha.",
+        "If that e-mail is registered, you will receive a link to reset your password.",
       ),
     ).toBeInTheDocument();
   });

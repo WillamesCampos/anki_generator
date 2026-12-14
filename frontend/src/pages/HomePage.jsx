@@ -18,11 +18,11 @@ function useLastStudiedDeck(mostRecent) {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    // deck_id vem denormalizado direto no CardReview (ver
-    // apps/decks/domain/entities/card_review.py) — evita um GET
-    // /cards/{id}/ só pra descobrir o deck. Antes disso, "último deck
-    // estudado" era uma cadeia de 2 requests, o suficiente pra estourar o
-    // throttle sob o double-effect do StrictMode em dev.
+    // deck_id is denormalized straight onto CardReview (see
+    // apps/decks/domain/entities/card_review.py) — saves a GET /cards/{id}/
+    // just to find the deck. Before that, "last studied deck" was a chain of
+    // 2 requests, enough to hit the throttle under StrictMode's double
+    // effect in dev.
     if (!mostRecent?.deck_id) return;
 
     let cancelled = false;
@@ -35,7 +35,7 @@ function useLastStudiedDeck(mostRecent) {
       })
       .catch((err) => {
         if (!cancelled) {
-          console.error("Falha ao buscar o último deck estudado:", err);
+          console.error("Failed to fetch the last studied deck:", err);
           setError(err);
         }
       })
@@ -86,15 +86,15 @@ export default function HomePage() {
       <h1 className="home-page__title">Home</h1>
 
       <div className="home-page__summary-grid">
-        <Card title="Último deck estudado">
-          {reviewsLoading && <p>Carregando…</p>}
-          {!reviewsLoading && !recentReview && <p>Você ainda não revisou nenhum card.</p>}
-          {!reviewsLoading && recentReview && lastDeckLoading && <p>Carregando deck…</p>}
+        <Card title="Last studied deck">
+          {reviewsLoading && <p>Loading…</p>}
+          {!reviewsLoading && !recentReview && <p>You have not reviewed any cards yet.</p>}
+          {!reviewsLoading && recentReview && lastDeckLoading && <p>Loading deck…</p>}
           {!reviewsLoading && recentReview && !lastDeckLoading && lastDeckError && (
             <p>
               {lastDeckError.status === 403
                 ? lastDeckError.message
-                : "Não foi possível carregar o deck."}
+                : "Could not load the deck."}
             </p>
           )}
           {!reviewsLoading && recentReview && !lastDeckLoading && !lastDeckError && lastDeck && (
@@ -104,24 +104,24 @@ export default function HomePage() {
               <Button
                 as={Link}
                 variant="primary"
-                to={`/decks/${lastDeck.id}/estudar`}
+                to={`/decks/${lastDeck.id}/study`}
                 data-home-action="continue"
               >
-                Continuar estudando
+                Continue studying
               </Button>
             </>
           )}
         </Card>
 
         <div className="home-page__goal-card">
-          <Card title="Meta de estudo">
+          <Card title="Study goal">
             <div className="home-page__goal-overview">
               <div>
                 <p className="home-page__goal-count">
                   <strong>{goalProgress.reviewedToday}</strong>
                   <span> / {goalProgress.goal}</span>
                 </p>
-                <p className="home-page__goal-label">cards hoje</p>
+                <p className="home-page__goal-label">cards today</p>
               </div>
               <span className="home-page__goal-percent" aria-hidden="true">
                 {goalProgress.percentage}%
@@ -130,11 +130,11 @@ export default function HomePage() {
             <div
               className="home-page__goal-progress"
               role="progressbar"
-              aria-label="Progresso da meta diária"
+              aria-label="Daily goal progress"
               aria-valuemin="0"
               aria-valuemax="100"
               aria-valuenow={goalProgress.percentage}
-              aria-valuetext={`${goalProgress.reviewedToday} de ${goalProgress.goal} cards revisados hoje`}
+              aria-valuetext={`${goalProgress.reviewedToday} of ${goalProgress.goal} cards reviewed today`}
             >
               <span
                 className="home-page__goal-progress-fill"
@@ -143,8 +143,8 @@ export default function HomePage() {
             </div>
             <p className="home-page__goal-helper">
               {goalComplete
-                ? "Meta concluída hoje!"
-                : `${remainingGoal} ${remainingGoal === 1 ? "card" : "cards"} para concluir sua meta`}
+                ? "Goal reached today!"
+                : `${remainingGoal} ${remainingGoal === 1 ? "card" : "cards"} left to reach your goal`}
             </p>
           </Card>
         </div>
@@ -154,8 +154,8 @@ export default function HomePage() {
         <div className="home-page__study-cta">
           <p className="home-page__study-cta-copy">
             {hasValidLastDeck
-              ? "Não é o deck que deseja estudar agora? Escolha o seu deck!"
-              : "Escolha um deck pra começar a estudar!"}
+              ? "Not the deck you want to study now? Pick your deck!"
+              : "Pick a deck to start studying!"}
           </p>
           <Button
             as={Link}
@@ -163,7 +163,7 @@ export default function HomePage() {
             to="/decks"
             data-home-action="decks"
           >
-            Ver meus decks
+            View my decks
             <svg
               className="home-page__decks-eye-icon"
               viewBox="0 0 24 24"
@@ -183,22 +183,22 @@ export default function HomePage() {
       )}
 
       <div className="home-page__statistics">
-        <Card title="Estatísticas">
-          {chartLoading && <p>Carregando estatísticas…</p>}
+        <Card title="Statistics">
+          {chartLoading && <p>Loading statistics…</p>}
           {!chartLoading && recentReview && statisticsError && (
-            <p role="alert">Não foi possível carregar as estatísticas do último deck.</p>
+            <p role="alert">Could not load statistics for the last deck.</p>
           )}
           {!chartLoading && (!recentReview || !statisticsError) && (
             <>
               <RatingDistributionChart
                 distribution={ratingDistribution}
-                ariaLabel="Distribuição das classificações da Home"
+                ariaLabel="Home rating distribution"
                 summaryId="home-rating-summary"
-                datasetLabel="Revisões por resultado"
+                datasetLabel="Reviews by result"
                 chartRef={chartRef}
               />
               <div className="home-page__actions">
-                <Button onClick={handleExportPdf}>Exportar PDF</Button>
+                <Button onClick={handleExportPdf}>Export PDF</Button>
               </div>
             </>
           )}

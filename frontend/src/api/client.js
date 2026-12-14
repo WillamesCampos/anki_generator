@@ -1,10 +1,10 @@
-// Camada fina de acesso à API do Django (/api/v1/...).
+// Thin access layer for the Django API (/api/v1/...).
 //
-// Guarda access + refresh token (localStorage). Num 401, tenta renovar via
-// /auth/token/refresh/ automaticamente e repete a chamada original uma
-// única vez — só se essa segunda tentativa também falhar (refresh
-// inválido/expirado/ausente) é que a sessão é considerada encerrada
-// (evento "auth:session-expired", ouvido pelo AuthContext).
+// Stores the access + refresh tokens (localStorage). On a 401 it renews via
+// /auth/token/refresh/ automatically and retries the original call once —
+// only if that retry also fails (refresh invalid/expired/missing) is the
+// session considered over ("auth:session-expired" event, handled by
+// AuthContext).
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 const ACCESS_TOKEN_KEY = "anki_generator_access_token";
@@ -58,10 +58,10 @@ function rawFetch(path, options, token) {
   });
 }
 
-// Compartilhada entre chamadas concorrentes: se duas requisições levarem
-// 401 ao mesmo tempo (ex.: Home disparando /reviews/ e /decks/{id}/ perto
-// uma da outra), só um /auth/token/refresh/ real é feito — economiza uma
-// chamada do orçamento global, além de evitar corrida.
+// Shared between concurrent calls: if two requests get a 401 at the same
+// time (e.g. Home firing /reviews/ and /decks/{id}/ close together), only one
+// real /auth/token/refresh/ is made — saves a call from the rate-limit
+// budget and avoids a race.
 let refreshPromise = null;
 
 async function refreshAccessToken() {
@@ -92,12 +92,11 @@ async function refreshAccessToken() {
   return refreshPromise;
 }
 
-// Login/Google login não devem levar um access token guardado — se sobrou
-// um token velho/inválido no localStorage (de uma sessão anterior), o DRF
-// rejeita a request inteira com 401 assim que vê um Authorization header
-// inválido, mesmo antes de validar email/senha. Bug real encontrado
-// investigando um "login não funciona" que na verdade eram credenciais
-// corretas sendo bloqueadas por um token velho.
+// Login/Google login must not carry a stored access token — if a stale or
+// invalid token is left in localStorage from a previous session, DRF rejects
+// the whole request with 401 as soon as it sees an invalid Authorization
+// header, before even checking e-mail/password. A real bug: "login doesn't
+// work" turned out to be correct credentials blocked by a stale token.
 const UNAUTHENTICATED_PATHS = [
   "/auth/login/",
   "/auth/google/",
@@ -114,17 +113,16 @@ export async function apiFetch(path, options = {}, { isRetry = false } = {}) {
       await refreshAccessToken();
     } catch {
       notifySessionExpired();
-      throw new ApiError(`${options.method || "GET"} ${path} failed with 401: sessão expirada`, 401);
+      throw new ApiError(`${options.method || "GET"} ${path} failed with 401: session expired`, 401);
     }
     return apiFetch(path, options, { isRetry: true });
   }
 
-  // 403 é distinto de outros erros (Sprint 6, forbidden-error-handling): a
-  // partir da Sprint 5 (permissão por grupo) esse status passa a poder
-  // acontecer de verdade — usuário autenticado, mas sem permissão pra essa
-  // ação. Mensagem clara em vez do texto técnico genérico abaixo.
+  // 403 is distinct from other errors: with group-based permissions it can
+  // really happen — an authenticated user without permission for this
+  // action. Show a clear message instead of the generic technical text below.
   if (response.status === 403) {
-    throw new ApiError("Você não tem permissão para executar essa ação.", 403);
+    throw new ApiError("You do not have permission to perform this action.", 403);
   }
 
   if (!response.ok) {

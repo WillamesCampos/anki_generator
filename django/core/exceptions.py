@@ -1,23 +1,20 @@
 """
-Exceção base do projeto. Toda exceção customizada (de qualquer app) DEVE
-herdar de `AppError`, direta ou indiretamente, em vez de levantar
-`ValueError`/`RuntimeError`/`Exception` puros.
+Project base exception. Every custom exception (in any app) MUST inherit from
+`AppError`, directly or indirectly, instead of raising plain
+`ValueError`/`RuntimeError`/`Exception`.
 
-Isso não é só estilo: qualquer camada que precise reagir a "um erro
-nosso" (um exception handler do DRF, um log estruturado, um teste) pode
-fazer `except AppError` uma vez só, em vez de manter uma lista de tipos
-soltos espalhada pelo projeto.
+This is not just style: any layer that needs to react to "one of our errors"
+(a DRF exception handler, a structured log, a test) can `except AppError`
+once, instead of keeping a scattered list of loose types.
 
-`AppError` é abstrata — Python levanta `TypeError` se alguém tentar
-instanciá-la diretamente, porque toda subclasse concreta é obrigada a
-implementar `code`: um identificador curto e estável (ex.:
-`"card_not_found"`), pensado para ser consumido por quem lida com o erro
-sem precisar de uma cadeia de `isinstance`.
+`AppError` is abstract — instantiating it directly raises `TypeError`,
+because every concrete subclass must implement `code`: a short, stable
+identifier (e.g. `"card_not_found"`) that callers can consume without an
+`isinstance` chain.
 
-Este módulo não importa nada do Django de propósito — é puro Python
-(`abc` + `Exception`), então tanto a camada de domínio (que não deve
-depender de nada externo) quanto a de infraestrutura podem herdar dele
-sem ganhar uma dependência real do framework.
+This module deliberately imports nothing from Django. It is pure Python
+(`abc` + `Exception`), so both the domain layer (which must not depend on
+anything external) and the infrastructure layer can inherit from it.
 """
 
 from abc import ABC, abstractmethod
@@ -25,13 +22,13 @@ from abc import ABC, abstractmethod
 
 class AppError(Exception, ABC):
     def __init__(self, *args, **kwargs):
-        # `ABC` sozinho não bloqueia instanciação aqui: `BaseException.__new__`
-        # é implementado em C e não passa pela checagem de `__abstractmethods__`
-        # que `object.__new__` faz normalmente — é um gotcha conhecido de
-        # combinar `Exception` com `ABC`. Sem este guard manual,
-        # `AppError("x")` seria instanciável mesmo com `code` abstrato.
+        # `ABC` alone does not block instantiation here: `BaseException.__new__`
+        # is implemented in C and skips the `__abstractmethods__` check that
+        # `object.__new__` normally performs — a known gotcha when combining
+        # `Exception` with `ABC`. Without this guard, `AppError("x")` would be
+        # instantiable even with an abstract `code`.
         if type(self) is AppError:
-            raise TypeError("AppError é abstrata — levante uma subclasse concreta.")
+            raise TypeError("AppError is abstract — raise a concrete subclass.")
         super().__init__(*args, **kwargs)
 
     @property

@@ -1,8 +1,7 @@
 """
-Registro de revisão (PRD Sprint 2, 2.2/2.3) — dispara o agendamento FSRS
-(domain/services/scheduling_service.py) e grava um `CardReview` (D4/D5 em
-openspec/changes/sprint-2-decks-cards/design.md), além da consulta de
-cards devidos.
+Review recording — runs FSRS scheduling
+(domain/services/scheduling_service.py) and stores a `CardReview`, plus the
+due-card query.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -20,9 +19,9 @@ from apps.decks.infrastructure.repositories.deck_repository import DeckRepositor
 def _build_card(owner_id, deck_id, front="cache") -> Card:
     return Card(
         front=Word(front),
-        back=Translation("traducao"),
+        back=Translation("translation"),
         front_description="This is an example sentence here.",
-        back_description="Esta eh uma frase de exemplo aqui.",
+        back_description="This is an example sentence right here.",
         owner_id=owner_id,
         deck_id=deck_id,
     )

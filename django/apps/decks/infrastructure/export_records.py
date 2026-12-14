@@ -1,17 +1,17 @@
 """
-Registro Redis das exportações Anki (Sprint 11, D5/D6/D7).
+Redis registry for Anki exports.
 
-Duas chaves por exportação, ambas no cache Redis do Django:
+Two keys per export, both in Django's Redis cache:
 
 - `export:by-id:{export_id}` → `{owner_id, deck_id, content_hash, status, s3_key}`.
-  Criada no **disparo**, então a posse é checável já em `pending` e um id
-  desconhecido/expirado é simplesmente inexistente (o status responde 404).
-- `export:by-content:{owner_id}:{deck_id}:{content_hash}` → `export_id`. Índice
-  do cache por conteúdo **e** lock contra geração duplicada (`cache.add` é
-  um SET NX atômico). O `owner_id` faz parte da chave: nunca há
-  compartilhamento entre tenants.
+  Created when the export is **triggered**, so ownership can be checked while
+  still `pending`, and an unknown/expired id simply does not exist (status 404).
+- `export:by-content:{owner_id}:{deck_id}:{content_hash}` → `export_id`. Content
+  cache index **and** lock against duplicate generation (`cache.add` is an
+  atomic SET NX). `owner_id` is part of the key, so nothing is ever shared
+  between tenants.
 
-TTLs vêm de `settings.EXPORT_*_TTL_SECONDS`, lidos a cada chamada.
+TTLs come from `settings.EXPORT_*_TTL_SECONDS`, read on every call.
 """
 
 import uuid
@@ -30,9 +30,9 @@ FAILED = "failed"
 
 
 class ExportOutcome(Enum):
-    MISS = "miss"  # nada em cache nem em andamento: enfileirar a task
-    IN_PROGRESS = "in_progress"  # mesma exportação já rodando: reaproveitar o id
-    HIT = "hit"  # já concluída pra esse conteúdo: sem gerar nada
+    MISS = "miss"  # nothing cached or in progress: enqueue the task
+    IN_PROGRESS = "in_progress"  # same export already running: reuse its id
+    HIT = "hit"  # already done for this content: nothing to generate
 
 
 @dataclass(frozen=True)
@@ -59,11 +59,11 @@ def get_record(export_id: str) -> Optional[dict]:
 
 def start_export(owner_id: str, deck_id: str, content_hash: str) -> StartResult:
     """
-    Registra uma nova exportação ou reaproveita a existente do mesmo conteúdo.
+    Register a new export or reuse the existing one for the same content.
 
-    O registro `by-id` é gravado antes do ponteiro de conteúdo: quem ler o
-    ponteiro sempre encontra o registro. Se o `SET NX` perde a corrida, o
-    registro recém-criado é descartado e devolve-se o id já existente.
+    The `by-id` record is written before the content pointer, so whoever reads
+    the pointer always finds the record. If the `SET NX` loses the race, the
+    freshly created record is discarded and the existing id is returned.
     """
     ttl = settings.EXPORT_PENDING_TTL_SECONDS
     export_id = str(uuid.uuid4())
@@ -87,7 +87,7 @@ def start_export(owner_id: str, deck_id: str, content_hash: str) -> StartResult:
         existing_id = cache.get(content_key)
         existing = get_record(existing_id) if existing_id else None
         if existing is None or existing["status"] == FAILED:
-            # ponteiro órfão (o registro expirou antes dele): solta e tenta de novo
+            # orphan pointer (the record expired first): release it and retry
             cache.delete(content_key)
             continue
 
@@ -106,8 +106,8 @@ def start_export(owner_id: str, deck_id: str, content_hash: str) -> StartResult:
 
 
 def touch_pending(export_id: str) -> bool:
-    """Renova o TTL do `pending` (registro e ponteiro) ao iniciar a task.
-    `False` se o registro já expirou enquanto esperava na fila."""
+    """Refresh the `pending` TTL (record and pointer) when the task starts.
+    `False` if the record already expired while waiting in the queue."""
     record = get_record(export_id)
     if record is None:
         return False
@@ -130,8 +130,8 @@ def mark_completed(export_id: str, s3_key: str) -> bool:
 
 
 def mark_failed(export_id: str) -> bool:
-    """Marca como falha e libera o ponteiro de conteúdo (só se ainda for o
-    desta exportação), pra uma nova tentativa poder ser enfileirada."""
+    """Mark as failed and release the content pointer (only if it still
+    belongs to this export), so a new attempt can be enqueued."""
     record = get_record(export_id)
     if record is None:
         return False

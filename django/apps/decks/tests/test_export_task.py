@@ -1,6 +1,6 @@
-"""Task Celery de exportação (Sprint 11, D1/D5/D7). O `document-generator` é
-o único ponto isolado (fronteira HTTP de outro serviço); Redis e S3 (`moto`)
-são reais/fakes de verdade e o resultado é verificado neles."""
+"""Export Celery task. `document-generator` is the only isolated point (the
+HTTP boundary of another service); Redis and S3 (`moto`) are real/proper fakes
+and the outcome is verified against them."""
 
 import time
 from unittest.mock import patch
@@ -18,14 +18,14 @@ DECK = "0b0f0b1e-6f6d-4d8e-9c47-2f1f5f0a1111"
 HASH = "c" * 64
 PAYLOAD = {
     "deck_id": DECK,
-    "deck_title": "Inglês",
+    "deck_title": "English",
     "cards": [
         {
             "id": "c1a1c1a1-0000-4000-8000-000000000001",
             "front": "hello",
-            "back": "olá",
+            "back": "a friendly greeting",
             "front_description": "Hello, how are you?",
-            "back_description": "Olá, como vai você?",
+            "back_description": "A friendly way to start a conversation.",
         }
     ],
 }
@@ -65,7 +65,7 @@ def test_success_uploads_the_apkg_and_marks_the_export_completed(
     assert stored == b"PK\x03\x04-apkg"
     record = export_records.get_record(pending_export)
     assert record["status"] == COMPLETED and record["s3_key"] == KEY
-    # cache hit passa a valer pra esse conteúdo
+    # a cache hit now applies to this content
     assert export_records.start_export(OWNER, DECK, HASH).outcome == ExportOutcome.HIT
     method, path = call.call_args.args
     assert (method, path) == ("POST", "/decks/export")
@@ -79,7 +79,7 @@ def test_export_call_uses_its_own_long_read_timeout(s3_bucket, pending_export):
         run_task(pending_export)
 
     connect_timeout, read_timeout = call.call_args.kwargs["timeout"]
-    assert read_timeout == 300  # 100 cards de gTTS levam 81-114 s (medido)
+    assert read_timeout == 300  # 100 gTTS cards take 81-114 s (measured)
     assert connect_timeout < read_timeout
 
 
@@ -132,7 +132,7 @@ def test_task_start_renews_the_pending_ttl(s3_bucket, settings):
     time.sleep(1.2)
 
     def slow_generation(*args, **kwargs):
-        time.sleep(1.2)  # sem a renovação, os 2 s originais venceriam aqui
+        time.sleep(1.2)  # without the renewal, the original 2 s would expire here
         return http_response()
 
     with patch.object(tasks, "call_document_generator", side_effect=slow_generation):
@@ -143,6 +143,6 @@ def test_task_start_renews_the_pending_ttl(s3_bucket, settings):
 
 
 def test_task_has_time_limits_above_the_worst_case_generation():
-    # 2 tentativas x 300 s de leitura + backoff ≈ 606 s (design.md, Open Question 2)
+    # 2 attempts x 300 s read + backoff ≈ 606 s
     assert export_deck_task.soft_time_limit >= 606
     assert export_deck_task.time_limit > export_deck_task.soft_time_limit

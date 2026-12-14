@@ -21,65 +21,65 @@ vi.mock("../api/reviews", () => ({
   createReview: vi.fn(),
 }));
 
-const DECK = { id: "deck-1", title: "Inglês técnico" };
+const DECK = { id: "deck-1", title: "Technical English" };
 
 function buildCard(overrides) {
   return {
     id: "card-1",
     front: "network",
-    back: "rede",
+    back: "connected computers",
     front_description: "The network is stable.",
-    back_description: "A rede está estável.",
+    back_description: "Connected computers sharing data.",
     ...overrides,
   };
 }
 
 function renderPage() {
   return render(
-    <MemoryRouter initialEntries={["/decks/deck-1/estudar"]}>
+    <MemoryRouter initialEntries={["/decks/deck-1/study"]}>
       <Routes>
-        <Route path="/decks/:deckId/estudar" element={<StudySessionPage />} />
+        <Route path="/decks/:deckId/study" element={<StudySessionPage />} />
       </Routes>
     </MemoryRouter>,
   );
 }
 
-describe("sessão de estudo", () => {
+describe("study session", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     fetchDeck.mockResolvedValue(DECK);
   });
 
-  test("estado vazio quando o deck não tem cards devidos", async () => {
+  test("empty state when the deck has no due cards", async () => {
     fetchDueCards.mockResolvedValue({ results: [] });
     renderPage();
 
-    expect(await screen.findByText("Nenhum card devido agora neste deck.")).toBeInTheDocument();
+    expect(await screen.findByText("No cards due in this deck right now.")).toBeInTheDocument();
   });
 
-  test("fluxo completo: revela resposta, avalia e avança pro próximo card", async () => {
+  test("full flow: reveals the answer, rates and advances to the next card", async () => {
     const user = userEvent.setup();
     const cardOne = buildCard({ id: "card-1", front: "network" });
-    const cardTwo = buildCard({ id: "card-2", front: "database", back: "banco de dados" });
+    const cardTwo = buildCard({ id: "card-2", front: "database", back: "a place to store data" });
     fetchDueCards.mockResolvedValue({ results: [cardOne, cardTwo] });
     createReview.mockResolvedValue({});
 
     renderPage();
 
     expect(await screen.findByRole("heading", { name: "network" })).toBeInTheDocument();
-    expect(screen.getByText("Card 1 de 2")).toBeInTheDocument();
-    expect(screen.queryByText("rede")).not.toBeInTheDocument();
+    expect(screen.getByText("Card 1 of 2")).toBeInTheDocument();
+    expect(screen.queryByText("connected computers")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Mostrar resposta" }));
+    await user.click(screen.getByRole("button", { name: "Show answer" }));
 
-    expect(screen.getByText("rede")).toBeInTheDocument();
+    expect(screen.getByText("connected computers")).toBeInTheDocument();
     expect(screen.getByText("The network is stable.")).toBeInTheDocument();
 
     const expectedRatings = [
-      ["Errei", "again"],
-      ["Difícil", "hard"],
-      ["Bom", "good"],
-      ["Fácil", "easy"],
+      ["Again", "again"],
+      ["Hard", "hard"],
+      ["Good", "good"],
+      ["Easy", "easy"],
     ];
 
     expectedRatings.forEach(([label, rating]) => {
@@ -88,18 +88,18 @@ describe("sessão de estudo", () => {
       expect(button).toHaveAttribute("data-rating", rating);
     });
 
-    await user.click(screen.getByRole("button", { name: "Bom" }));
+    await user.click(screen.getByRole("button", { name: "Good" }));
 
     await waitFor(() => {
       expect(createReview).toHaveBeenCalledWith("card-1", "good");
     });
 
     expect(await screen.findByRole("heading", { name: "database" })).toBeInTheDocument();
-    expect(screen.getByText("Card 2 de 2")).toBeInTheDocument();
-    expect(screen.queryByText("banco de dados")).not.toBeInTheDocument();
+    expect(screen.getByText("Card 2 of 2")).toBeInTheDocument();
+    expect(screen.queryByText("a place to store data")).not.toBeInTheDocument();
   });
 
-  test("avaliar o último card mostra a tela de fim de sessão", async () => {
+  test("rating the last card shows the end-of-session screen", async () => {
     const user = userEvent.setup();
     fetchDueCards.mockResolvedValue({ results: [buildCard()] });
     createReview.mockResolvedValue({});
@@ -107,18 +107,18 @@ describe("sessão de estudo", () => {
     renderPage();
 
     await screen.findByRole("heading", { name: "network" });
-    await user.click(screen.getByRole("button", { name: "Mostrar resposta" }));
-    await user.click(screen.getByRole("button", { name: "Fácil" }));
+    await user.click(screen.getByRole("button", { name: "Show answer" }));
+    await user.click(screen.getByRole("button", { name: "Easy" }));
 
-    expect(await screen.findByRole("heading", { name: "Sessão concluída" })).toBeInTheDocument();
-    expect(screen.getByText("Você revisou 1 card neste deck.")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Session complete" })).toBeInTheDocument();
+    expect(screen.getByText("You reviewed 1 card in this deck.")).toBeInTheDocument();
 
-    const backLinks = screen.getAllByRole("link", { name: "Voltar ao deck" });
+    const backLinks = screen.getAllByRole("link", { name: "Back to deck" });
     expect(backLinks).toHaveLength(2);
     backLinks.forEach((link) => expect(link).toHaveAttribute("href", "/decks/deck-1"));
   });
 
-  test("expõe as quatro cores semânticas de avaliação", () => {
+  test("exposes the four semantic rating colors", () => {
     expect(colors.ratingAgain).toBe("rgb(220, 38, 38)");
     expect(colors.ratingHard).toBe("rgb(245, 158, 11)");
     expect(colors.ratingGood).toBe("rgb(37, 99, 235)");

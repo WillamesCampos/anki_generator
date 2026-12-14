@@ -1,14 +1,14 @@
 """
-Value Objects do Domínio
+Domain Value Objects
 
-Os objetos de valor representam conceitos importantes do domínio
-que não têm identidade própria, mas são definidos pelo seu valor.
+Value objects represent important domain concepts that have no
+identity of their own and are defined by their value.
 
-Características dos Value Objects:
-- Imutáveis (frozen=True)
-- Sem identidade (comparados por valor)
-- Reutilizáveis
-- Validados na criação
+Value object characteristics:
+- Immutable (frozen=True)
+- No identity (compared by value)
+- Reusable
+- Validated on creation
 """
 
 from .word import Word

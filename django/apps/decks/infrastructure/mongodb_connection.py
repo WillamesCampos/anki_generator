@@ -1,15 +1,15 @@
 """
-Gerenciador de Conexão MongoDB
+MongoDB connection manager
 
-Este módulo gerencia a conexão síncrona com MongoDB usando pymongo.
-Implementa o padrão Singleton para garantir uma única instância de conexão
-em toda a aplicação.
+Manages the synchronous MongoDB connection using pymongo.
+Implements the Singleton pattern so a single connection instance is shared
+across the whole application.
 
-Características:
-- Conexão síncrona com pymongo
+Characteristics:
+- Synchronous connection with pymongo
 - Singleton pattern
-- Pool de conexões otimizado
-- Reconexão automática
+- Tuned connection pool
+- Automatic reconnection
 - Health check
 """
 
@@ -29,10 +29,10 @@ from apps.decks.infrastructure.schemas import IndexDefinitions
 
 class MongoDBConnectionManager:
     """
-    Gerenciador de conexão MongoDB usando pymongo (síncrono).
+    MongoDB connection manager using pymongo (synchronous).
 
-    Implementa o padrão Singleton para garantir uma única instância
-    de conexão em toda a aplicação.
+    Implements the Singleton pattern so a single connection instance is
+    shared across the whole application.
     """
 
     _instance: Optional["MongoDBConnectionManager"] = None
@@ -43,7 +43,7 @@ class MongoDBConnectionManager:
 
     def __new__(cls) -> "MongoDBConnectionManager":
         """
-        Implementa o padrão Singleton.
+        Implements the Singleton pattern.
         """
         if cls._instance is None:
             cls._instance = super().__new__(cls)
@@ -51,7 +51,7 @@ class MongoDBConnectionManager:
 
     def __init__(self):
         """
-        Inicializa o gerenciador de conexão.
+        Initialize the connection manager.
         """
         if not hasattr(self, "_initialized"):
             self._initialized = True
@@ -59,14 +59,14 @@ class MongoDBConnectionManager:
 
     def connect(self, config: Optional[MongoDBConfig] = None) -> None:
         """
-        Estabelece conexão com MongoDB.
+        Connect to MongoDB.
 
         Args:
-            config: Configuração personalizada (opcional)
+            config: Custom configuration (optional)
 
         Raises:
-            ConnectionFailure: Se não conseguir conectar
-            ServerSelectionTimeoutError: Se timeout na seleção do servidor
+            ConnectionFailure: If the connection cannot be established
+            ServerSelectionTimeoutError: On server selection timeout
         """
         if config:
             self._config = config
@@ -78,7 +78,7 @@ class MongoDBConnectionManager:
             if self._client is not None:
                 self._client.close()
 
-            # Cria cliente MongoDB com configurações otimizadas
+            # Create the MongoDB client with tuned settings
             connection_params = self._config.get_connection_params()
             self._client = MongoClient(
                 host=connection_params.pop("host"),
@@ -86,10 +86,10 @@ class MongoDBConnectionManager:
                 **connection_params,
             )
 
-            # Obtém referência do banco
+            # Get the database handle
             self._database = self._client[self._config.database]
 
-            # Testa a conexão
+            # Test the connection
             self._test_connection()
 
             print(
@@ -97,12 +97,12 @@ class MongoDBConnectionManager:
             )
 
         except (ConnectionFailure, ServerSelectionTimeoutError) as e:
-            print(f"❌ Erro ao conectar MongoDB: {e}")
+            print(f"❌ Failed to connect to MongoDB: {e}")
             raise
 
     def disconnect(self) -> None:
         """
-        Fecha a conexão com MongoDB.
+        Close the MongoDB connection.
         """
         if self._client:
             self._client.close()
@@ -112,23 +112,23 @@ class MongoDBConnectionManager:
 
     def _test_connection(self) -> None:
         """
-        Testa a conexão com MongoDB.
+        Test the MongoDB connection.
 
         Raises:
-            ConnectionFailure: Se a conexão falhar
+            ConnectionFailure: If the connection fails
         """
         try:
-            # Ping no servidor para testar conexão
+            # Ping the server to test the connection
             self._client.admin.command("ping")
         except Exception as e:
             raise ConnectionFailure(f"Failed to ping MongoDB server: {e}")
 
     def health_check(self) -> Dict[str, Any]:
         """
-        Verifica a saúde da conexão MongoDB.
+        Check the MongoDB connection health.
 
         Returns:
-            Dicionário com informações de saúde
+            Dictionary with health information
         """
         if not self.is_connected():
             return {"status": "disconnected", "error": "Not connected to MongoDB"}
@@ -137,10 +137,10 @@ class MongoDBConnectionManager:
             # Ping no servidor
             ping_result = self._client.admin.command("ping")
 
-            # Informações do servidor
+            # Server information
             server_info = self._client.server_info()
 
-            # Estatísticas do banco
+            # Database statistics
             db_stats = self._database.command("dbStats")
 
             return {
@@ -158,20 +158,20 @@ class MongoDBConnectionManager:
 
     def is_connected(self) -> bool:
         """
-        Verifica se está conectado ao MongoDB.
+        Check whether the MongoDB connection is up.
         """
         return self._client is not None and self._database is not None
 
     @property
     def client(self) -> MongoClient:
         """
-        Retorna o cliente MongoDB.
+        Return the MongoDB client.
 
         Returns:
             Cliente MongoClient
 
         Raises:
-            MongoNotConnectedError: Se não estiver conectado
+            MongoNotConnectedError: If not connected
         """
         if not self.is_connected():
             raise MongoNotConnectedError("MongoDB not connected. Call connect() first.")
@@ -180,13 +180,13 @@ class MongoDBConnectionManager:
     @property
     def database(self) -> Database:
         """
-        Retorna o banco de dados MongoDB.
+        Return the MongoDB database.
 
         Returns:
             Banco Database
 
         Raises:
-            MongoNotConnectedError: Se não estiver conectado
+            MongoNotConnectedError: If not connected
         """
         if not self.is_connected():
             raise MongoNotConnectedError("MongoDB not connected. Call connect() first.")
@@ -195,19 +195,19 @@ class MongoDBConnectionManager:
     @property
     def config(self) -> MongoDBConfig:
         """
-        Retorna a configuração MongoDB.
+        Return the MongoDB configuration.
 
         Returns:
-            Configuração MongoDB
+            MongoDB configuration
         """
         return self._config
 
     def get_collection(self, collection_name: str):
         """
-        Retorna uma collection do MongoDB.
+        Return a MongoDB collection.
 
         Args:
-            collection_name: Nome da collection
+            collection_name: Collection name
 
         Returns:
             Collection MongoDB
@@ -216,10 +216,9 @@ class MongoDBConnectionManager:
 
     def create_indexes(self) -> None:
         """
-        Cria índices otimizados para o sistema, a partir da fonte única de
-        verdade em `IndexDefinitions` (schemas.py) — evita duas listas de
-        índices divergentes (ver `<regra_obrigatoria>` sobre índices em
-        PROMPT_REFINADO.md).
+        Create the system's indexes from the single source of truth in
+        `IndexDefinitions` (schemas.py), so there are never two diverging
+        index lists.
         """
         if not self.is_connected():
             raise MongoNotConnectedError("MongoDB not connected. Call connect() first.")
@@ -234,14 +233,14 @@ class MongoDBConnectionManager:
                     keys, options = index_def
                     collection.create_index(keys, **options)
 
-        print("✅ Índices MongoDB criados com sucesso")
+        print("✅ MongoDB indexes created successfully")
 
     def drop_collection(self, collection_name: str) -> None:
         """
-        Remove uma collection (apenas para desenvolvimento/testes).
+        Drop a collection (development/tests only).
 
         Args:
-            collection_name: Nome da collection
+            collection_name: Collection name
         """
         if not self.is_connected():
             raise MongoNotConnectedError("MongoDB not connected. Call connect() first.")
@@ -251,10 +250,10 @@ class MongoDBConnectionManager:
 
     def get_database_info(self) -> Dict[str, Any]:
         """
-        Retorna informações sobre o banco de dados.
+        Return information about the database.
 
         Returns:
-            Dicionário com informações do banco
+            Dictionary with database information
         """
         if not self.is_connected():
             raise MongoNotConnectedError("MongoDB not connected. Call connect() first.")
@@ -275,13 +274,13 @@ class MongoDBConnectionManager:
         }
 
 
-# Instância global do gerenciador
+# Global manager instance
 mongodb_manager = MongoDBConnectionManager()
 
 
 def get_mongodb_manager() -> MongoDBConnectionManager:
     """
-    Retorna a instância global do gerenciador MongoDB.
+    Return the global MongoDB manager instance.
 
     Returns:
         Gerenciador MongoDB
@@ -291,18 +290,18 @@ def get_mongodb_manager() -> MongoDBConnectionManager:
 
 def ensure_mongodb_connection() -> MongoDBConnectionManager:
     """
-    Garante que a conexão MongoDB está estabelecida.
+    Ensure the MongoDB connection is established.
 
-    Protegida por um lock comum (`threading.Lock`) para que requisições
-    concorrentes chegando antes de qualquer conexão existir não disparem
-    múltiplos `connect()` simultâneos — só a primeira efetivamente conecta,
-    as demais reaproveitam o client já criado.
+    Guarded by a plain `threading.Lock` so concurrent requests arriving
+    before any connection exists do not trigger multiple simultaneous
+    `connect()` calls — only the first one connects, the rest reuse the
+    client it created.
 
     Returns:
         Gerenciador MongoDB conectado
 
     Raises:
-        ConnectionFailure: Se não conseguir conectar
+        ConnectionFailure: If the connection cannot be established
     """
     manager = get_mongodb_manager()
 

@@ -1,11 +1,10 @@
 """
-Interface ICardRepository - Define operações de persistência para Cards
+ICardRepository interface - persistence operations for Cards
 
-Toda operação de leitura/escrita que localiza um card por ID ou por outro
-filtro exige `owner_id` como parâmetro obrigatório, embutido diretamente no
-filtro da consulta — nunca conferido depois em Python (ver D1 em
-openspec/changes/sprint-2-decks-cards/design.md, `<ponto_critico
-id="isolamento-multi-tenant">` em PROMPT_REFINADO.md).
+Every read/write that locates a card by ID or any other filter requires
+`owner_id` as a mandatory parameter, embedded directly in the query
+filter — never checked afterwards in Python (multi-tenant isolation; see the
+"Architecture decisions" in PRD.md).
 """
 
 import uuid
@@ -16,16 +15,16 @@ from ..entities.card import Card
 
 
 class ICardRepository(ABC):
-    """Interface para repositório de Cards."""
+    """Card repository interface."""
 
     @abstractmethod
     def save(self, card: Card) -> Card:
-        """Salva um card (owner_id já vem embutido na entidade)."""
+        """Save a card (owner_id is already embedded in the entity)."""
         pass
 
     @abstractmethod
     def save_many(self, cards: List[Card]) -> List[Card]:
-        """Salva múltiplos cards (owner_id já vem embutido em cada entidade)."""
+        """Save multiple cards (owner_id is already embedded in each entity)."""
         pass
 
     @abstractmethod
@@ -61,22 +60,22 @@ class ICardRepository(ABC):
         deck_id: Optional[uuid.UUID] = None,
         due_before: Optional[datetime] = None,
     ) -> List[Card]:
-        """Cards devidos (`due_at <= due_before`, default agora) para um owner, opcionalmente restrito a um deck."""
+        """Due cards (`due_at <= due_before`, default now) for an owner, optionally limited to one deck."""
         pass
 
     @abstractmethod
     def update(self, card: Card) -> Card:
-        """Atualiza um card (filtro embute `_id` + `card.owner_id`)."""
+        """Update a card (the filter embeds `_id` + `card.owner_id`)."""
         pass
 
     @abstractmethod
     def delete(self, card_id: uuid.UUID, owner_id: str) -> bool:
-        """Soft delete (Sprint 6) — marca `deleted_at`, não remove fisicamente."""
+        """Soft delete — sets `deleted_at`, no physical removal."""
         pass
 
     @abstractmethod
     def delete_by_deck_id(self, deck_id: uuid.UUID, owner_id: str) -> int:
-        """Soft delete de todos os cards do deck (Sprint 6) — cascade a partir de `DeckRepository.delete()`."""
+        """Soft delete every card in the deck — cascades from `DeckRepository.delete()`."""
         pass
 
     @abstractmethod
@@ -99,5 +98,5 @@ class ICardRepository(ABC):
 
     @abstractmethod
     def purge_soft_deleted(self, older_than: datetime) -> int:
-        """Remove fisicamente cards com `deleted_at` anterior a `older_than` (Sprint 6, purge job)."""
+        """Physically remove cards whose `deleted_at` is older than `older_than` (purge job)."""
         pass

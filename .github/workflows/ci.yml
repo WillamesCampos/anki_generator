@@ -108,9 +108,9 @@ jobs:
         working-directory: django
         run: poetry run pytest apps/ core/
 
-  # Testes do microsserviço de documentos (Sprint 11): cobrem o isolamento de
-  # arquivos entre tenants, IDs estáveis do Anki e o teto de cards. Sem serviços
-  # externos (o gTTS é substituído por um falso nos testes).
+  # Document-generator microservice tests: cover file isolation between
+  # tenants, stable Anki IDs and the card limit. No external services (gTTS is
+  # replaced by a fake in the tests).
   document-generator-test:
     runs-on: ubuntu-latest
     steps:
@@ -159,22 +159,22 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Verifica atualização do CHANGELOG.md
+      - name: Check CHANGELOG.md was updated
         run: |
           git fetch origin "${{ github.base_ref }}" --quiet
           CHANGED=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
 
           if echo "$CHANGED" | grep -q '^CHANGELOG.md$'; then
-            echo "CHANGELOG.md foi atualizado neste PR."
+            echo "CHANGELOG.md was updated in this PR."
             exit 0
           fi
 
-          RELEVANT=$(echo "$CHANGED" | grep -vE '^(docs/|openspec/|\.claude/|\.vscode/|README\.md|PRD\.md|PROMPT_BRUTO\.md|PROMPT_REFINADO\.md|ETAPAS_PROJETO\.md)' || true)
+          RELEVANT=$(echo "$CHANGED" | grep -vE '^(docs/|\.claude/|\.vscode/|README\.md|PRD\.md|frontend/README\.md)' || true)
 
           if [ -n "$RELEVANT" ]; then
-            echo "Este PR mexe em arquivos além de documentação/planejamento, mas não atualizou o CHANGELOG.md:"
+            echo "This PR changes files beyond documentation but did not update CHANGELOG.md:"
             echo "$RELEVANT"
             exit 1
           fi
 
-          echo "PR só mexe em documentação/planejamento — CHANGELOG.md não é obrigatório aqui."
+          echo "This PR only touches documentation — a CHANGELOG.md entry is not required."

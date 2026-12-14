@@ -5,7 +5,7 @@ import Input from "../ui/Input";
 import "./CardForm.css";
 
 function errorMessage(error) {
-  return error?.status === 403 ? error.message : "Não foi possível salvar o card.";
+  return error?.status === 403 ? error.message : "Could not save the card.";
 }
 
 function parseTags(value) {
@@ -73,7 +73,7 @@ export default function CardForm({
     <form className="card-form" onSubmit={handleSubmit} aria-label={ariaLabel}>
       <div className="card-form__grid">
         <Input
-          label="Frente"
+          label="Front"
           name="front"
           value={form.front}
           onChange={updateField}
@@ -81,7 +81,7 @@ export default function CardForm({
           required
         />
         <Input
-          label="Verso"
+          label="Back"
           name="back"
           value={form.back}
           onChange={updateField}
@@ -91,7 +91,7 @@ export default function CardForm({
       </div>
       <Input
         as="textarea"
-        label="Descrição da frente"
+        label="Front description"
         name="front_description"
         value={form.front_description}
         onChange={updateField}
@@ -99,7 +99,7 @@ export default function CardForm({
       />
       <Input
         as="textarea"
-        label="Descrição do verso"
+        label="Back description"
         name="back_description"
         value={form.back_description}
         onChange={updateField}
@@ -110,7 +110,7 @@ export default function CardForm({
         name="tags"
         value={form.tags}
         onChange={updateField}
-        placeholder="backend, inglês, trabalho"
+        placeholder="backend, english, work"
       />
 
       {error && <p className="card-form__error" role="alert">{error}</p>}
@@ -118,11 +118,11 @@ export default function CardForm({
       <div className="card-form__actions">
         {onCancel && (
           <Button variant="secondary" onClick={onCancel} disabled={submitting}>
-            Cancelar
+            Cancel
           </Button>
         )}
         <Button type="submit" disabled={submitting}>
-          {submitting ? "Salvando…" : submitLabel}
+          {submitting ? "Saving…" : submitLabel}
         </Button>
       </div>
     </form>

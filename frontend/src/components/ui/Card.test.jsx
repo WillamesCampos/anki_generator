@@ -7,14 +7,14 @@ import Card from "./Card";
 
 const cardStyles = readFileSync(resolve("src/components/ui/Card.css"), "utf8");
 
-test("renderiza título e conteúdo com os hooks globais", () => {
-  render(<Card title="Resumo">Conteúdo</Card>);
+test("renders title and content with the global hooks", () => {
+  render(<Card title="Summary">Content</Card>);
 
-  expect(screen.getByRole("heading", { name: "Resumo" })).toHaveClass("ui-card__title");
-  expect(screen.getByText("Conteúdo")).toHaveClass("ui-card__body");
+  expect(screen.getByRole("heading", { name: "Summary" })).toHaveClass("ui-card__title");
+  expect(screen.getByText("Content")).toHaveClass("ui-card__body");
 });
 
-test("define a superfície, o título e o padding móvel no CSS global", () => {
+test("defines the surface, title and mobile padding in global CSS", () => {
   expect(cardStyles).toContain("border: 2px solid var(--color-text-primary);");
   expect(cardStyles).toContain("box-shadow: 4px 4px 0 var(--color-text-primary);");
   expect(cardStyles).toContain("font-size: var(--font-size-lg);");

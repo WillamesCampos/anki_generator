@@ -1,9 +1,7 @@
 """
-Atribuição automática do grupo `standard_user` (Sprint 5,
-`permissoes-grupo-sem-contenttype`) — via `post_save` signal em `User`
-(`apps/accounts/signals.py`), cobre qualquer fluxo de criação (Google,
-e-mail/senha, seed via `get_or_create`) sem hook por-view. Ver
-openspec/changes/sprint-5-fundacoes-transversais/specs/group-based-authorization/spec.md.
+Automatic `standard_user` group assignment — via a `post_save` signal on
+`User` (`apps/accounts/signals.py`), covering every creation flow (Google,
+e-mail/password, seed via `get_or_create`) without per-view hooks.
 """
 
 import pytest
@@ -22,7 +20,7 @@ def test_new_user_is_assigned_to_standard_user_group_on_create():
 
 @pytest.mark.django_db
 def test_get_or_create_new_user_is_assigned_to_group():
-    """Mesmo caminho usado pelo comando de seed (`seed_decks.py`)."""
+    """Same path the seed command (`seed_decks.py`) uses."""
     user, created = User.objects.get_or_create(
         username="seed_style_user", defaults={"email": "seed_style_user@example.com"}
     )
@@ -38,8 +36,8 @@ def test_get_or_create_existing_user_is_not_duplicated_in_group():
     )
     assert user.groups.filter(name=STANDARD_USER_GROUP).count() == 1
 
-    # Segunda chamada não cria (created=False) — não deve duplicar a
-    # associação nem levantar erro no signal (que só roda em created=True).
+    # The second call does not create (created=False): it must not duplicate
+    # the membership or fail in the signal (which only runs on created=True).
     same_user, created = User.objects.get_or_create(
         username="existing_user", defaults={"email": "existing_user@example.com"}
     )

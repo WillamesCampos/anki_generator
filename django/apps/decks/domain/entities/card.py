@@ -1,14 +1,14 @@
 """
-Entidade Card - Representa um card individual do Anki
+Card entity - a single Anki card
 
-Esta entidade é o coração do sistema. Cada card representa uma palavra/frase
-que será estudada no Anki, com suas respectivas traduções e exemplos.
+This entity is the heart of the system. Each card represents a word/phrase
+to be studied in Anki, with its translations and examples.
 
-Características da entidade Card:
-- Tem identidade única (id)
-- É mutável (pode ser editada)
-- Contém regras de negócio (validações)
-- É independente de detalhes técnicos (banco, API, etc.)
+Card entity characteristics:
+- Has a unique identity (id)
+- Is mutable (can be edited)
+- Holds business rules (validations)
+- Is independent of technical details (database, API, etc.)
 """
 
 import uuid
@@ -25,35 +25,35 @@ from ..exceptions import DomainValidationError
 @dataclass
 class Card:
     """
-    Entidade Card representa um card individual do Anki.
+    The Card entity represents a single Anki card.
 
     Atributos:
-    - front: conteúdo principal da front do card
-    - back: conteúdo principal do back do card
-    - front_description: descrição/contexto exibido na front
-    - back_description: descrição/contexto exibido no back
-    - owner_id: dono do card (isolamento multi-tenant — ver D1 em
-      openspec/changes/sprint-2-decks-cards/design.md)
-    - id: Identificador único (UUID)
-    - audio_path: Caminho para arquivo de áudio (opcional)
-    - context: Contexto que gerou este card
-    - deck_id: ID do deck ao qual pertence
-    - tags: tags livres para categorização/índice (ver PRD Sprint 2, 2.4)
-    - stability/difficulty/due_at/fsrs_state/fsrs_step: campos de agendamento
-      FSRS (ver D4 em design.md) — nunca calculados aqui, só persistidos;
-      quem calcula é `domain/services/scheduling_service.py`
-    - created_at: Data de criação
-    - updated_at: Data da última atualização
+    - front: main content of the card front
+    - back: main content of the card back
+    - front_description: description/context shown on the front
+    - back_description: description/context shown on the back
+    - owner_id: card owner (multi-tenant isolation — see the
+      "Architecture decisions" section in PRD.md)
+    - id: Unique identifier (UUID)
+    - audio_path: Path to the audio file (optional)
+    - context: Context that produced this card
+    - deck_id: ID of the deck it belongs to
+    - tags: free-form tags for categorization/indexing
+    - stability/difficulty/due_at/fsrs_state/fsrs_step: FSRS scheduling
+      fields — never computed here, only persisted; they are computed by
+      `domain/services/scheduling_service.py`
+    - created_at: Creation date
+    - updated_at: Last update date
     """
 
-    # Objetos de valor que compõem o card (obrigatórios)
+    # Value objects composing the card (required)
     front: Word
     back: Translation
     front_description: str
     back_description: str
     owner_id: str
 
-    # Identidade única da entidade
+    # Entity unique identity
     id: uuid.UUID = field(default_factory=uuid.uuid4)
 
     # Campos opcionais
@@ -66,9 +66,9 @@ class Card:
     created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
-    # Agendamento de repetição espaçada (FSRS). fsrs_state usa os mesmos
-    # valores do enum `fsrs.State` (1=Learning, 2=Review, 3=Relearning) sem
-    # importar o pacote aqui, para o domínio não depender do algoritmo escolhido.
+    # Spaced-repetition scheduling (FSRS). fsrs_state uses the same values
+    # as the `fsrs.State` enum (1=Learning, 2=Review, 3=Relearning) without
+    # importing the package, so the domain does not depend on the algorithm.
     fsrs_state: int = 1
     fsrs_step: Optional[int] = 0
     stability: Optional[float] = None
@@ -76,32 +76,32 @@ class Card:
     due_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     last_reviewed_at: Optional[datetime] = None
 
-    # Auditoria (Sprint 5) — quem criou/alterou por último, preenchido pelo
-    # serializer a partir da request autenticada, nunca aceito do cliente.
+    # Audit — who created/last changed it, filled by the serializer from the
+    # authenticated request, never accepted from the client.
     created_by: Optional[str] = None
     updated_by: Optional[str] = None
 
-    # Ciclo de vida (Sprint 6) — soft delete via timestamp, mesma
-    # semântica do Deck (ver deleted_at em Deck).
+    # Lifecycle — timestamp-based soft delete, same semantics as Deck
+    # (see deleted_at on Deck).
     deleted_at: Optional[datetime] = None
 
     def __post_init__(self):
         """
-        Validações que são executadas após a criação do objeto.
-        Em DDD, as entidades devem sempre estar em estado válido.
+        Validations run after the object is created.
+        In DDD, entities must always be in a valid state.
         """
         self._validate_card()
 
     def _validate_card(self) -> None:
         """
-        Valida se o card está em estado válido.
+        Validate that the card is in a valid state.
 
-        Regras de negócio:
-        1. Frente não pode estar vazia
-        2. Verso não pode estar vazio
-        3. As descrições devem ter pelo menos 10 caracteres
-        4. Context não pode ser None (pode ser string vazia)
-        5. owner_id é obrigatório (isolamento multi-tenant)
+        Business rules:
+        1. Front cannot be empty
+        2. Back cannot be empty
+        3. Descriptions must be at least 10 characters long
+        4. Context cannot be None (may be an empty string)
+        5. owner_id is required (multi-tenant isolation)
         """
         if not self.front or not self.front.value.strip():
             raise DomainValidationError("Front cannot be empty")
@@ -128,19 +128,19 @@ class Card:
 
     def add_audio(self, audio_path: AudioPath) -> None:
         """
-        Adiciona áudio ao card.
+        Add audio to the card.
 
-        Regra de negócio: Um card pode ter apenas um áudio.
-        Se já existir, substitui o anterior.
+        Business rule: a card can have only one audio file.
+        An existing one is replaced.
         """
         self.audio_path = audio_path
         self.updated_at = datetime.now(timezone.utc)
 
     def update_back(self, new_back: Translation) -> None:
         """
-        Atualiza o back do card.
+        Update the card back.
 
-        Regra de negócio: O back deve ser diferente do atual.
+        Business rule: the new back must differ from the current one.
         """
         if new_back.value.strip() == self.back.value.strip():
             raise DomainValidationError("New back must be different from current")
@@ -152,9 +152,9 @@ class Card:
         self, front_description: str, back_description: str
     ) -> None:
         """
-        Atualiza as descrições da front e do back.
+        Update the front and back descriptions.
 
-        Regra de negócio: cada descrição deve ter pelo menos 10 caracteres.
+        Business rule: each description must be at least 10 characters long.
         """
         front_description = " ".join(front_description.split())
         back_description = " ".join(back_description.split())
@@ -169,38 +169,38 @@ class Card:
 
     def assign_to_deck(self, deck_id: uuid.UUID) -> None:
         """
-        Associa o card a um deck específico.
+        Assign the card to a specific deck.
 
-        Regra de negócio: Um card pode pertencer a apenas um deck.
+        Business rule: a card belongs to exactly one deck.
         """
         self.deck_id = deck_id
         self.updated_at = datetime.now(timezone.utc)
 
     def soft_delete(self) -> None:
-        """Marca o card como excluído (soft delete) — não remove fisicamente."""
+        """Mark the card as deleted (soft delete) — it is not physically removed."""
         self.deleted_at = datetime.now(timezone.utc)
         self.updated_at = self.deleted_at
 
     def is_similar_to(self, other: "Card", similarity_threshold: float = 0.8) -> bool:
         """
-        Verifica se este card é similar a outro card.
+        Check whether this card is similar to another card.
 
-        Usado para detecção de duplicatas.
-        Por enquanto, compara apenas as palavras, mas pode ser expandido
-        para usar algoritmos de similaridade mais sofisticados.
+        Used for duplicate detection.
+        For now it only compares words, but it can be extended
+        to use more sophisticated similarity algorithms.
 
         Args:
-            other: Outro card para comparação
-            similarity_threshold: Limiar de similaridade (0.0 a 1.0)
+            other: Other card to compare
+            similarity_threshold: Similarity threshold (0.0 to 1.0)
 
         Returns:
-            True se os cards forem considerados similares
+            True if the cards are considered similar
         """
         if not isinstance(other, Card):
             return False
 
-        # Comparação simples por enquanto
-        # TODO: Implementar algoritmo de similaridade mais sofisticado
+        # Simple comparison for now
+        # TODO: implement a more sophisticated similarity algorithm
         word_similarity = (
             self.front.value.lower().strip() == other.front.value.lower().strip()
         )
@@ -212,9 +212,9 @@ class Card:
 
     def to_dict(self) -> dict:
         """
-        Converte o card para dicionário.
+        Convert the card to a dictionary.
 
-        Útil para serialização e persistência.
+        Useful for serialization and persistence.
         """
         return {
             "id": str(self.id),
@@ -245,9 +245,9 @@ class Card:
     @classmethod
     def from_dict(cls, data: dict) -> "Card":
         """
-        Cria um card a partir de um dicionário.
+        Build a card from a dictionary.
 
-        Útil para desserialização e recuperação do banco.
+        Useful for deserialization and loading from the database.
         """
         from ..value_objects.word import Word
         from ..value_objects.translation import Translation

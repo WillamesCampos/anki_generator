@@ -7,10 +7,10 @@ python-dotenv==1.1.1
 pyjwt==2.13.0
 reportlab==5.0.1
 
-# Testes (Sprint 5) — `fastapi[standard]` já traz httpx (usado por
-# `fastapi.testclient.TestClient`), só falta o runner. Convenção de testes
-# do projeto: pytest em todo serviço, ver PRD.md/PROMPT_REFINADO.md.
+# Tests — `fastapi[standard]` already ships httpx (used by
+# `fastapi.testclient.TestClient`); only the runner is missing. Project
+# convention: pytest in every service.
 pytest==9.1.1
 
-# Leitura do texto dos PDFs gerados, só nos testes (Sprint 11).
+# Reads text from generated PDFs, tests only.
 pypdf==6.19.0

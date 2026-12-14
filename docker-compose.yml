@@ -116,13 +116,13 @@ services:
       rabbitmq:
         condition: service_healthy
 
-  # S3 local só pra desenvolvimento/validação offline das exportações (Sprint 11,
-  # D2): o `moto` em modo servidor (o mesmo usado nos testes). Fora do compose de
-  # produção de propósito: perfil `s3-local`, só sobe com
-  # `docker compose --profile s3-local up -d s3-local s3-local-init`. Sem estado
-  # (em memória — o s3-local-init recria o bucket a cada subida) e não-root
-  # (critério 10). MinIO foi descartado: as imagens oficiais saíram do Docker Hub
-  # e do quay.io em 2025.
+  # Local S3 for development/offline validation of exports only: `moto` in
+  # server mode (the same one the tests use). Deliberately outside the
+  # production setup: the `s3-local` profile only starts with
+  # `docker compose --profile s3-local up -d s3-local s3-local-init`. Stateless
+  # (in memory — s3-local-init recreates the bucket on every start) and non-root
+  # (criterion 10). MinIO was ruled out: its official images left Docker Hub
+  # and quay.io in 2025.
   s3-local:
     image: motoserver/moto:latest
     profiles: ["s3-local"]

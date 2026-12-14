@@ -18,14 +18,14 @@ export default function NewDeckPage() {
     <section className="deck-page deck-page--form">
       <header className="deck-page__header">
         <div>
-          <p className="deck-page__eyebrow">Novo deck</p>
-          <h1 className="deck-page__title">Organize seu próximo estudo</h1>
+          <p className="deck-page__eyebrow">New deck</p>
+          <h1 className="deck-page__title">Plan your next study session</h1>
         </div>
-        <Button as={Link} variant="secondary" to="/decks">Voltar</Button>
+        <Button as={Link} variant="secondary" to="/decks">Back</Button>
       </header>
 
-      <Card title="Dados do deck">
-        <DeckForm submitLabel="Criar deck" onSubmit={handleCreate} />
+      <Card title="Deck details">
+        <DeckForm submitLabel="Create deck" onSubmit={handleCreate} />
       </Card>
     </section>
   );

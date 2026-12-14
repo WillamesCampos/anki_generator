@@ -1,7 +1,6 @@
 """
-`<ponto_critico id="isolamento-multi-tenant">`: falha de isolamento entre
-tenants é crítica/bloqueante. Estes testes validam o mixin `TenantOwnedModel`
-que qualquer model futuro (Sprint 2 em diante) DEVE reutilizar.
+Cross-tenant isolation failures are critical/blocking. These tests cover the
+`TenantOwnedModel` mixin that every tenant-owned ORM model MUST reuse.
 """
 
 import pytest
@@ -33,7 +32,7 @@ def test_cross_tenant_access_by_id_is_blocked(widget_table):
 
     widget = Widget.objects.create(owner=owner_a, name="secret")
 
-    # O ponto crítico em si: owner_b NUNCA pode enxergar o registro de owner_a,
-    # nem sabendo o ID exato.
+    # The critical point itself: owner_b can NEVER see owner_a's record, not
+    # even knowing its exact ID.
     assert not Widget.objects.for_user(owner_b).filter(pk=widget.pk).exists()
     assert Widget.objects.for_user(owner_a).filter(pk=widget.pk).exists()

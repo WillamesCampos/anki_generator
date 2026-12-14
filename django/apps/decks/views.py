@@ -1,9 +1,8 @@
 """
-Views REST de decks/cards (Sprint 2). Generic Views do DRF sobre
-repositórios pymongo (síncronos): serializers puros, `get_queryset()`
-devolve uma lista Python já resolvida, nunca um `QuerySet` real (D2/D3 em
-openspec/changes/sprint-2-decks-cards/design.md). `APIView` pontual para a
-ação de registrar revisão, que não é uma substituição de estado CRUD.
+Deck/card REST views. DRF Generic Views over (synchronous) pymongo
+repositories: plain serializers, and `get_queryset()` returns an
+already-resolved Python list, never a real `QuerySet`. A one-off `APIView`
+handles recording a review, which is not a CRUD state replacement.
 """
 
 import logging
@@ -88,7 +87,7 @@ class DeckDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 
 class DeckStatisticsView(APIView):
-    """Estatísticas agregadas do histórico ativo de um único deck."""
+    """Aggregated statistics over a single deck's active review history."""
 
     permission_classes = [HasAuthorizedGroup]
 
@@ -129,12 +128,12 @@ class ExportUnavailable(APIException):
 
 class DeckExportView(APIView):
     """
-    `POST /api/v1/decks/{deck_id}/export/` — dispara a exportação `.apkg` de
-    forma assíncrona (Sprint 11). Nunca chama o `document-generator` na
-    request: só valida, consulta o cache por conteúdo e enfileira a task.
+    `POST /api/v1/decks/{deck_id}/export/` — triggers the `.apkg` export
+    asynchronously. Never calls `document-generator` inside the request: it
+    only validates, checks the content cache and enqueues the task.
 
-    `202` = geração enfileirada ou já em andamento; `200` = já existe uma
-    exportação concluída deste exato conteúdo (cache hit, sem task).
+    `202` = generation enqueued or already in progress; `200` = a finished
+    export of this exact content already exists (cache hit, no task).
     """
 
     permission_classes = [HasAuthorizedGroup]
@@ -150,7 +149,7 @@ class DeckExportView(APIView):
         if deck is None:
             raise NotFound()
 
-        # `find_by_deck_id` só devolve cards ativos (sem `deleted_at`)
+        # `find_by_deck_id` only returns active cards (no `deleted_at`)
         cards = CardRepository().find_by_deck_id(deck.id, owner_id)
         if not cards:
             raise ValidationError({"detail": "This deck has no cards to export."})
@@ -177,8 +176,8 @@ class DeckExportView(APIView):
                     started.export_id, owner_id, str(deck.id), content_hash, payload
                 )
             except Exception:
-                # sem task, o registro ficaria "pending" travando esse
-                # conteúdo até o TTL: libera pra dar pra tentar de novo
+                # without a task, the record would stay "pending", locking this
+                # content until the TTL: release it so it can be retried
                 logger.exception("could not enqueue export %s", started.export_id)
                 export_records.mark_failed(started.export_id)
                 raise ExportUnavailable() from None
@@ -191,11 +190,10 @@ class DeckExportView(APIView):
 
 class DeckExportStatusView(APIView):
     """
-    `GET /api/v1/decks/export/{export_id}/status/` — status da exportação
-    (Sprint 11, D5/D6). Lê o registro Redis criado no disparo; `404`
-    idêntico para id inexistente, expirado ou de outro tenant. Com a
-    exportação concluída, devolve uma URL pré-assinada nova a cada chamada
-    (assinatura local, nunca guardada).
+    `GET /api/v1/decks/export/{export_id}/status/` — export status. Reads the
+    Redis record created on trigger; an identical `404` for an unknown,
+    expired or other-tenant id. Once the export is done, it returns a fresh
+    presigned URL on every call (signed locally, never stored).
     """
 
     permission_classes = [HasAuthorizedGroup]
@@ -238,7 +236,7 @@ class CardListCreateView(generics.ListCreateAPIView):
 
 
 class CardCountView(APIView):
-    """Contagem mínima por deck; não materializa documentos de Card."""
+    """Lightweight per-deck count; never materializes Card documents."""
 
     permission_classes = [HasAuthorizedGroup]
 
@@ -250,7 +248,7 @@ class CardCountView(APIView):
             deck_id = None
 
         if deck_id is None:
-            raise ValidationError({"deck_id": "Informe um UUID válido."})
+            raise ValidationError({"deck_id": "Provide a valid UUID."})
 
         count = CardRepository().count_by_deck_id(
             deck_id,
@@ -276,10 +274,10 @@ class CardDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 class CardReviewView(APIView):
     """
-    `POST /api/v1/cards/{card_id}/review/` — dispara o agendamento FSRS
-    (domain/services/scheduling_service.py) e grava o evento em
-    `CardReview` (D4/D5 em design.md). Ação de domínio, não CRUD, por isso
-    `APIView` em vez de um Generic View (D2).
+    `POST /api/v1/cards/{card_id}/review/` — runs FSRS scheduling
+    (domain/services/scheduling_service.py) and records the event as a
+    `CardReview`. A domain action, not CRUD, hence an `APIView` instead of a
+    Generic View.
     """
 
     permission_classes = [HasAuthorizedGroup]
@@ -319,10 +317,8 @@ class CardReviewView(APIView):
 
 class CardReviewListView(generics.ListAPIView):
     """
-    `GET /api/v1/reviews/` — histórico de revisões do usuário, mais
-    recentes primeiro. Adicionado na Sprint 3 (Home dashboard: último deck
-    estudado, gráfico de estatísticas) — gap encontrado em implementação,
-    já que a Sprint 2 só persistia `CardReview`, sem endpoint de leitura.
+    `GET /api/v1/reviews/` — the user's review history, newest first. Feeds
+    the home dashboard (last studied deck, statistics chart).
     """
 
     serializer_class = CardReviewSerializer

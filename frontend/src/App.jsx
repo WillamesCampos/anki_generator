@@ -30,19 +30,19 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/esqueci-minha-senha" element={<ForgotPasswordPage />} />
-      <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route element={<RequireAuth />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/decks" element={<DeckListPage />} />
-        <Route path="/decks/novo" element={<NewDeckPage />} />
+        <Route path="/decks/new" element={<NewDeckPage />} />
         <Route path="/decks/:deckId" element={<DeckDetailPage />} />
         <Route path="/decks/:deckId/cards" element={<DeckCardsPage />} />
-        <Route path="/decks/:deckId/estudar" element={<StudySessionPage />} />
-        <Route path="/categorias" element={<PlaceholderPage title="Categorias" />} />
-        <Route path="/relatorios" element={<PlaceholderPage title="Relatórios" />} />
-        {/* Chat IA é só placeholder visual — sem chamada de API (Sprint 6 tem o agente de verdade) */}
-        <Route path="/chat-ia" element={<PlaceholderPage title="Chat com IA" />} />
+        <Route path="/decks/:deckId/study" element={<StudySessionPage />} />
+        <Route path="/categories" element={<PlaceholderPage title="Categories" />} />
+        <Route path="/reports" element={<PlaceholderPage title="Reports" />} />
+        {/* AI Chat is a visual placeholder only — no API calls until the AI agent milestone */}
+        <Route path="/ai-chat" element={<PlaceholderPage title="AI Chat" />} />
       </Route>
     </Routes>
   );

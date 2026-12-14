@@ -1,6 +1,6 @@
-"""PDF genérico (Sprint 11, D-PDF): `POST /document-generator/v1/documents/pdf`
-recebe título + seções tipadas e devolve um PDF. Capacidade isolada, sem
-consumidor Django nesta sprint (usada na Sprint 15, relatório semanal)."""
+"""Generic PDF: `POST /document-generator/v1/documents/pdf` takes a title +
+typed sections and returns a PDF. A standalone capability with no Django
+consumer yet (it will back the weekly report)."""
 
 import io
 
@@ -12,26 +12,26 @@ from tests.conftest import make_service_token
 PDF_PATH = "/document-generator/v1/documents/pdf"
 
 REPORT = {
-    "title": "Relatório semanal de estudo",
-    "subtitle": "14 a 20 de setembro de 2026",
+    "title": "Weekly study report",
+    "subtitle": "September 14–20, 2026",
     "sections": [
-        {"type": "heading", "text": "Resumo da semana", "level": 1},
-        {"type": "paragraph", "text": "Você revisou 214 cards em 5 dias de estudo."},
-        {"type": "heading", "text": "Desempenho por deck", "level": 2},
+        {"type": "heading", "text": "Week summary", "level": 1},
+        {"type": "paragraph", "text": "You reviewed 214 cards over 5 study days."},
+        {"type": "heading", "text": "Performance by deck", "level": 2},
         {
             "type": "table",
-            "columns": ["Deck", "Revisões", "Acertos"],
+            "columns": ["Deck", "Reviews", "Correct"],
             "rows": [
-                ["Inglês — Phrasal verbs", "128", "81%"],
-                ["Inglês — Vocabulário", "86", "73%"],
+                ["English — Phrasal verbs", "128", "81%"],
+                ["English — Vocabulary", "86", "73%"],
             ],
         },
         {
             "type": "bar_chart",
-            "categories": ["Errei", "Difícil", "Bom", "Fácil"],
-            "series": [{"name": "Revisões", "values": [47, 38, 92, 37]}],
+            "categories": ["Again", "Hard", "Good", "Easy"],
+            "series": [{"name": "Reviews", "values": [47, 38, 92, 37]}],
         },
-        {"type": "bullet_list", "items": ["Meta diária cumprida em 4 de 7 dias", "Deck mais estudado: Phrasal verbs"]},
+        {"type": "bullet_list", "items": ["Daily goal met on 4 of 7 days", "Most studied deck: Phrasal verbs"]},
     ],
 }
 
@@ -50,7 +50,7 @@ def page_count(response) -> int:
     return len(PdfReader(io.BytesIO(response.content)).pages)
 
 
-# --- autenticação --------------------------------------------------------------
+# --- authentication --------------------------------------------------------------
 
 
 def test_request_without_a_service_token_is_rejected(client, tts_calls):
@@ -72,48 +72,48 @@ def test_authenticated_request_returns_a_pdf(client):
     assert response.content.startswith(b"%PDF")
 
 
-# --- conteúdo -------------------------------------------------------------------
+# --- content -------------------------------------------------------------------
 
 
 def test_every_section_type_reaches_the_document(client):
     text = pdf_text(post(client, REPORT))
 
-    assert "Relatório semanal de estudo" in text
-    assert "14 a 20 de setembro de 2026" in text
-    assert "Resumo da semana" in text
-    assert "Você revisou 214 cards em 5 dias de estudo." in text
-    assert "Desempenho por deck" in text
-    for cell in ["Deck", "Revisões", "Acertos", "Phrasal verbs", "128", "81%", "Vocabulário", "73%"]:
+    assert "Weekly study report" in text
+    assert "September 14–20, 2026" in text
+    assert "Week summary" in text
+    assert "You reviewed 214 cards over 5 study days." in text
+    assert "Performance by deck" in text
+    for cell in ["Deck", "Reviews", "Correct", "Phrasal verbs", "128", "81%", "Vocabulary", "73%"]:
         assert cell in text, cell
-    for category in ["Errei", "Difícil", "Bom", "Fácil"]:  # rótulos do gráfico
+    for category in ["Again", "Hard", "Good", "Easy"]:  # chart labels
         assert category in text, category
-    assert "Meta diária cumprida em 4 de 7 dias" in text
-    assert "Deck mais estudado" in text
+    assert "Daily goal met on 4 of 7 days" in text
+    assert "Most studied deck" in text
 
 
 def test_text_with_markup_characters_is_shown_literally_not_interpreted(client):
     payload = {
         "title": "A & B <script>",
-        "sections": [{"type": "paragraph", "text": "5 < 7 & <b>não é negrito</b>"}],
+        "sections": [{"type": "paragraph", "text": "5 < 7 & <b>not bold</b>"}],
     }
 
     text = pdf_text(post(client, payload))
 
     assert "A & B <script>" in text
-    assert "5 < 7 & <b>não é negrito</b>" in text
+    assert "5 < 7 & <b>not bold</b>" in text
 
 
 def test_minimal_document_with_only_a_title_is_valid(client):
-    response = post(client, {"title": "Só título", "sections": []})
+    response = post(client, {"title": "Title only", "sections": []})
 
     assert response.status_code == 200
-    assert "Só título" in pdf_text(response)
+    assert "Title only" in pdf_text(response)
 
 
 def test_long_content_flows_onto_more_than_one_page(client):
     payload = {
-        "title": "Longo",
-        "sections": [{"type": "paragraph", "text": "linha de conteúdo " * 40} for _ in range(40)],
+        "title": "Long",
+        "sections": [{"type": "paragraph", "text": "a line of content " * 40} for _ in range(40)],
     }
 
     assert page_count(post(client, payload)) >= 2
@@ -121,12 +121,12 @@ def test_long_content_flows_onto_more_than_one_page(client):
 
 def test_a_large_table_paginates_instead_of_failing(client):
     payload = {
-        "title": "Tabela grande",
+        "title": "Large table",
         "sections": [
             {
                 "type": "table",
-                "columns": ["N", "Valor"],
-                "rows": [[str(i), f"valor {i}"] for i in range(150)],
+                "columns": ["N", "Value"],
+                "rows": [[str(i), f"value {i}"] for i in range(150)],
             }
         ],
     }
@@ -135,20 +135,20 @@ def test_a_large_table_paginates_instead_of_failing(client):
 
     assert response.status_code == 200
     assert page_count(response) >= 2
-    assert "valor 149" in pdf_text(response)
+    assert "value 149" in pdf_text(response)
 
 
 def test_bar_chart_with_several_series_renders(client):
     payload = {
-        "title": "Comparativo",
+        "title": "Comparison",
         "sections": [
             {
                 "type": "bar_chart",
-                "title": "Semana atual x anterior",
-                "categories": ["Seg", "Ter", "Qua"],
+                "title": "This week vs. last week",
+                "categories": ["Mon", "Tue", "Wed"],
                 "series": [
-                    {"name": "Atual", "values": [10, 20, 15]},
-                    {"name": "Anterior", "values": [8, 12, 30]},
+                    {"name": "Current", "values": [10, 20, 15]},
+                    {"name": "Previous", "values": [8, 12, 30]},
                 ],
             }
         ],
@@ -156,22 +156,22 @@ def test_bar_chart_with_several_series_renders(client):
 
     text = pdf_text(post(client, payload))
 
-    assert "Semana atual x anterior" in text
-    for label in ["Seg", "Ter", "Qua", "Atual", "Anterior"]:
+    assert "This week vs. last week" in text
+    for label in ["Mon", "Tue", "Wed", "Current", "Previous"]:
         assert label in text, label
 
 
-# --- validação do contrato ------------------------------------------------------
+# --- contract validation ------------------------------------------------------
 
 
 @pytest.mark.parametrize(
     "bad_section",
     [
-        {"type": "video", "url": "http://x"},  # tipo desconhecido
-        {"type": "paragraph"},  # sem texto
-        {"type": "table", "columns": ["A", "B"], "rows": [["só uma célula"]]},  # linha curta
-        {"type": "table", "columns": [], "rows": []},  # sem colunas
-        {"type": "bar_chart", "categories": ["a", "b"], "series": [{"name": "s", "values": [1]}]},  # valores != categorias
+        {"type": "video", "url": "http://x"},  # unknown type
+        {"type": "paragraph"},  # no text
+        {"type": "table", "columns": ["A", "B"], "rows": [["only one cell"]]},  # short row
+        {"type": "table", "columns": [], "rows": []},  # no columns
+        {"type": "bar_chart", "categories": ["a", "b"], "series": [{"name": "s", "values": [1]}]},  # values != categories
         {"type": "bar_chart", "categories": [], "series": []},
         {"type": "bullet_list", "items": []},
         {"type": "heading", "text": "x", "level": 9},

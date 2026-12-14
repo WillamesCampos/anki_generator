@@ -1,7 +1,6 @@
 """
-`<regra_obrigatoria id="rate-limiting-circuit-breaker">`: 10 req/s por
-usuário/cliente. Testado contra o endpoint de health (anônimo), que já
-existe desde a Sprint 0 e não depende de nenhum model de produto.
+Rate limit: 10 req/s per user/client. Tested against the (anonymous) health
+endpoint, which depends on no product model.
 """
 
 import pytest

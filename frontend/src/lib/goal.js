@@ -1,10 +1,6 @@
-// Meta de estudo (tarefa 3.2) — não existe nenhum conceito de "meta" no
-// backend hoje (nenhum model/endpoint guarda isso). Em vez de inventar
-// schema novo de backend sem um requisito de produto definido (o que
-// seria escopo especulativo, diferente do endpoint de reviews — que só
-// expunha um dado histórico que já existia), a meta é uma preferência
-// local por enquanto: guardada em localStorage, número de cards
-// revisados por dia. Documentado como decisão explícita, não escondido.
+// Study goal — a local preference (cards reviewed per day) stored in
+// localStorage. The per-deck `daily_review_goal` is persisted by the backend;
+// this is the global fallback used by the home page.
 
 const GOAL_KEY = "anki_generator_daily_goal";
 const DEFAULT_GOAL = 20;

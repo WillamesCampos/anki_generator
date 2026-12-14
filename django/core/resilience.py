@@ -1,26 +1,26 @@
 """
-Retry exponencial + circuit breaker para chamadas Django -> microsserviço
-(Sprint 11, D3; critério de aceite 9). Reutilizável: qualquer call-site
-(exportação Anki, PDF, e as integrações das Sprints 13/14) passa a operação
-de UMA tentativa a `call_with_resilience`.
+Exponential retry + circuit breaker for Django -> microservice calls
+(acceptance criterion 9). Reusable: any call site (Anki export, PDF, and the
+upcoming WhatsApp/report integrations) passes a SINGLE-attempt operation to
+`call_with_resilience`.
 
-Como as duas camadas se compõem (`pybreaker` por FORA, `tenacity` por DENTRO):
-o breaker enxerga a operação inteira — todas as tentativas — como um único
-sucesso ou uma única falha. Se contasse cada tentativa, uma chamada com 2
-tentativas já consumiria 2 do `fail_max`, abrindo o breaker cedo demais.
+How the two layers compose (`pybreaker` OUTSIDE, `tenacity` INSIDE): the
+breaker sees the whole operation — every attempt — as one success or one
+failure. If it counted each attempt, a call with 2 attempts would already
+use up 2 of `fail_max`, opening the breaker too early.
 
-Classificação (quem retenta e quem conta pro breaker):
-  - transitória = timeout, erro de conexão ou resposta 5xx -> retentada e, se
-    esgotar as tentativas, conta como falha pro breaker;
-  - 4xx = erro do chamador (payload ruim, JWT inválido): devolvida na hora,
-    sem retry e sem tocar no breaker — o serviço está saudável, retentar não
-    muda o resultado.
+Classification (what is retried and what counts towards the breaker):
+  - transient = timeout, connection error or a 5xx response -> retried and,
+    once attempts are exhausted, counted as a breaker failure;
+  - 4xx = caller error (bad payload, invalid JWT): returned immediately,
+    without retry and without touching the breaker — the service is healthy,
+    and retrying would not change the outcome.
 
-O estado do breaker fica no Redis (`CircuitRedisStorage`), não na memória do
-processo: o worker Celery é prefork e o tráfego é esporádico, então contadores
-por processo dificilmente chegariam a `fail_max` em algum deles. Um breaker
-por serviço-alvo (namespace). Se o Redis estiver fora, degrada para um breaker
-em memória (sem estado compartilhado) em vez de derrubar a chamada.
+The breaker state lives in Redis (`CircuitRedisStorage`), not in process
+memory: the Celery worker is prefork and traffic is sporadic, so per-process
+counters would rarely reach `fail_max` in any one of them. One breaker per
+target service (namespace). If Redis is down, it degrades to an in-memory
+breaker (no shared state) instead of failing the call.
 """
 
 import logging
@@ -39,7 +39,7 @@ logger = logging.getLogger(__name__)
 
 
 class TransientServiceError(AppError):
-    """O serviço respondeu 5xx em todas as tentativas (carrega a última resposta)."""
+    """The service answered 5xx on every attempt (carries the last response)."""
 
     code = "service_unavailable"
 
@@ -57,7 +57,7 @@ TRANSIENT_EXCEPTIONS = (
 
 @lru_cache(maxsize=None)
 def get_redis(url: str) -> redis.Redis:
-    # SEM `decode_responses`: o `pybreaker` decodifica os bytes por conta própria.
+    # NO `decode_responses`: `pybreaker` decodes the bytes itself.
     return redis.Redis.from_url(url, socket_connect_timeout=1, socket_timeout=1)
 
 
@@ -70,9 +70,9 @@ def _breaker_for(service: str) -> pybreaker.CircuitBreaker:
             namespace=f"breaker:{service}",
         )
     except redis.RedisError:
-        # o construtor já fala com o Redis; fora do ar, sem estado compartilhado
+        # the constructor already talks to Redis; when it is down, no shared state
         logger.warning(
-            "Redis indisponível: circuit breaker de %s só em memória", service
+            "Redis unavailable: circuit breaker for %s is in-memory only", service
         )
 
     return pybreaker.CircuitBreaker(
@@ -80,7 +80,7 @@ def _breaker_for(service: str) -> pybreaker.CircuitBreaker:
         reset_timeout=settings.SERVICE_BREAKER_RESET_TIMEOUT,
         state_storage=storage,
         name=service,
-        # a chamada que abre o breaker relata a causa real, não um erro genérico
+        # the call that opens the breaker reports the real cause, not a generic error
         throw_new_error_on_trip=False,
     )
 
@@ -92,13 +92,13 @@ def call_with_resilience(
     attempts: Optional[int] = None,
 ) -> requests.Response:
     """
-    Executa `operation` (UMA tentativa HTTP que devolve `requests.Response`)
-    com retry exponencial dentro de um circuit breaker do `service`.
+    Run `operation` (ONE HTTP attempt that returns a `requests.Response`)
+    with exponential retry inside the `service` circuit breaker.
 
     Raises:
-        pybreaker.CircuitBreakerError: breaker aberto — nenhuma requisição foi feita.
-        TransientServiceError: 5xx em todas as tentativas.
-        requests.Timeout / requests.ConnectionError: idem, para falhas de rede.
+        pybreaker.CircuitBreakerError: breaker open — no request was made.
+        TransientServiceError: 5xx on every attempt.
+        requests.Timeout / requests.ConnectionError: same, for network failures.
     """
 
     def attempt() -> requests.Response:

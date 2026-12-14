@@ -1,14 +1,11 @@
 """
-Verificação do JWT de serviço (Sprint 5, `autenticacao-service-to-service-jwt`)
-— autentica chamadas Django -> document-generator. Ver D4 em
-openspec/changes/sprint-5-fundacoes-transversais/design.md.
+Service JWT verification — authenticates Django -> document-generator calls.
 
-Verificação é sempre LOCAL: nenhuma chamada de volta pro Django pra
-confirmar o token (diferente de introspection OAuth2) — a assinatura em si
-é a prova. `service_jwt_keys` (`app/config.py`) guarda o mesmo mapa
-`{kid: secret}` configurado do lado Django (`SERVICE_JWT_KEYS`); qualquer
-`kid` presente nesse mapa é aceito, não só o mais recente, permitindo
-rotação sem downtime.
+Verification is always LOCAL: no call back to Django to confirm the token
+(unlike OAuth2 introspection) — the signature itself is the proof.
+`service_jwt_keys` (`app/config.py`) holds the same `{kid: secret}` map
+configured on the Django side (`SERVICE_JWT_KEYS`); any `kid` present in that
+map is accepted, not only the newest one, enabling zero-downtime rotation.
 """
 
 import jwt
@@ -22,10 +19,10 @@ EXPECTED_AUDIENCE = "document-generator"
 
 async def require_service_jwt(request: Request) -> dict:
     """
-    Dependency do FastAPI — injeta em toda rota que exige autenticação
-    service-to-service. Levanta `UnauthorizedError` (401) se o header
-    `Authorization: Bearer <jwt>` estiver ausente, malformado, com
-    assinatura inválida, expirado, `aud` incorreto, ou `kid` desconhecido.
+    FastAPI dependency — injected into every route that requires
+    service-to-service authentication. Raises `UnauthorizedError` (401) if
+    the `Authorization: Bearer <jwt>` header is missing, malformed, has an
+    invalid signature, is expired, has the wrong `aud`, or an unknown `kid`.
     """
     auth_header = request.headers.get("Authorization", "")
     if not auth_header.startswith("Bearer "):

@@ -12,71 +12,71 @@ vi.mock("../api/auth", () => ({
 
 function renderPage(search = "?uid=1&token=abc-123") {
   return render(
-    <MemoryRouter initialEntries={[`/redefinir-senha${search}`]}>
+    <MemoryRouter initialEntries={[`/reset-password${search}`]}>
       <Routes>
-        <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
       </Routes>
     </MemoryRouter>,
   );
 }
 
-describe("redefinir senha", () => {
+describe("reset password", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  test("link sem uid/token mostra estado de link inválido", () => {
+  test("a link without uid/token shows the invalid-link state", () => {
     renderPage("");
 
-    expect(screen.getByRole("heading", { name: "Link inválido" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Solicitar um novo link" })).toHaveAttribute(
+    expect(screen.getByRole("heading", { name: "Invalid link" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Request a new link" })).toHaveAttribute(
       "href",
-      "/esqueci-minha-senha",
+      "/forgot-password",
     );
   });
 
-  test("senhas diferentes não chegam a chamar a API", async () => {
+  test("mismatched passwords never call the API", async () => {
     const user = userEvent.setup();
     renderPage();
 
-    await user.type(screen.getByLabelText("Nova senha"), "senha-nova-123");
-    await user.type(screen.getByLabelText("Confirmar nova senha"), "outra-coisa");
-    await user.click(screen.getByRole("button", { name: "Redefinir senha" }));
+    await user.type(screen.getByLabelText("New password"), "new-password-123");
+    await user.type(screen.getByLabelText("Confirm new password"), "something-else");
+    await user.click(screen.getByRole("button", { name: "Reset password" }));
 
-    expect(await screen.findByText("As senhas não coincidem.")).toBeInTheDocument();
+    expect(await screen.findByText("Passwords do not match.")).toBeInTheDocument();
     expect(confirmPasswordReset).not.toHaveBeenCalled();
   });
 
-  test("sucesso mostra confirmação e chama a API com uid/token da URL", async () => {
+  test("success shows a confirmation and calls the API with the URL's uid/token", async () => {
     const user = userEvent.setup();
     confirmPasswordReset.mockResolvedValue({ detail: "ok" });
     renderPage();
 
-    await user.type(screen.getByLabelText("Nova senha"), "senha-nova-123");
-    await user.type(screen.getByLabelText("Confirmar nova senha"), "senha-nova-123");
-    await user.click(screen.getByRole("button", { name: "Redefinir senha" }));
+    await user.type(screen.getByLabelText("New password"), "new-password-123");
+    await user.type(screen.getByLabelText("Confirm new password"), "new-password-123");
+    await user.click(screen.getByRole("button", { name: "Reset password" }));
 
-    expect(await screen.findByRole("heading", { name: "Senha redefinida" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Password reset" })).toBeInTheDocument();
     expect(confirmPasswordReset).toHaveBeenCalledWith({
       uid: "1",
       token: "abc-123",
-      newPassword1: "senha-nova-123",
-      newPassword2: "senha-nova-123",
+      newPassword1: "new-password-123",
+      newPassword2: "new-password-123",
     });
   });
 
-  test("token inválido/expirado mostra mensagem de erro", async () => {
+  test("an invalid/expired token shows an error message", async () => {
     const user = userEvent.setup();
     confirmPasswordReset.mockRejectedValue(new Error("400"));
     renderPage();
 
-    await user.type(screen.getByLabelText("Nova senha"), "senha-nova-123");
-    await user.type(screen.getByLabelText("Confirmar nova senha"), "senha-nova-123");
-    await user.click(screen.getByRole("button", { name: "Redefinir senha" }));
+    await user.type(screen.getByLabelText("New password"), "new-password-123");
+    await user.type(screen.getByLabelText("Confirm new password"), "new-password-123");
+    await user.click(screen.getByRole("button", { name: "Reset password" }));
 
     expect(
       await screen.findByText(
-        "Não foi possível redefinir a senha. O link pode ter expirado ou já ter sido usado.",
+        "Could not reset the password. The link may have expired or already been used.",
       ),
     ).toBeInTheDocument();
   });

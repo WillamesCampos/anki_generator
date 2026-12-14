@@ -10,10 +10,10 @@ router = APIRouter(
 
 @router.post("/pdf")
 def generate_pdf(document: PdfDocument) -> Response:
-    """Gera um PDF a partir de título + seções tipadas (Sprint 11).
+    """Build a PDF from a title + typed sections.
 
-    Mesma proteção do `/decks/export` (`require_service_jwt`). Rota síncrona
-    (`def`) de propósito: a renderização é CPU-bound e o FastAPI a roda numa
-    threadpool, sem travar o event loop. O PDF é montado em memória.
+    Same protection as `/decks/export` (`require_service_jwt`). A synchronous
+    route (`def`) on purpose: rendering is CPU-bound and FastAPI runs it in a
+    threadpool without blocking the event loop. The PDF is built in memory.
     """
     return Response(content=render_pdf(document), media_type="application/pdf")

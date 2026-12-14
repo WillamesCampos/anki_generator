@@ -25,7 +25,7 @@ describe('apiFetch', () => {
     vi.restoreAllMocks()
   })
 
-  test('não envia um access token guardado na request de login', async () => {
+  test('does not send a stored access token on the login request', async () => {
     setTokens({ access: 'token-velho-invalido', refresh: 'refresh-velho' })
     const fetchMock = mockFetchOnce({ access: 'novo', refresh: 'novo', user: {} })
 
@@ -35,7 +35,7 @@ describe('apiFetch', () => {
     expect(requestInit.headers.Authorization).toBeUndefined()
   })
 
-  test('não envia um access token guardado na request de login com Google', async () => {
+  test('does not send a stored access token on the Google login request', async () => {
     setTokens({ access: 'token-velho-invalido', refresh: 'refresh-velho' })
     const fetchMock = mockFetchOnce({ access: 'novo', refresh: 'novo', user: {} })
 
@@ -45,7 +45,7 @@ describe('apiFetch', () => {
     expect(requestInit.headers.Authorization).toBeUndefined()
   })
 
-  test('envia o access token guardado em requests autenticadas normais', async () => {
+  test('sends the stored access token on regular authenticated requests', async () => {
     setTokens({ access: 'token-valido', refresh: 'refresh-valido' })
     const fetchMock = mockFetchOnce({ results: [] })
 

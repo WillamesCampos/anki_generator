@@ -1,6 +1,6 @@
-"""Registro Redis das exportações (Sprint 11, D5/D6/D7): guarda a posse desde
-o disparo, serve de índice de cache por conteúdo e de lock contra geração
-duplicada. Redis real, como o resto da suíte — nunca mockado."""
+"""Redis export registry: holds ownership from the moment an export is
+triggered, and acts as a content cache index and a lock against duplicate
+generation. Real Redis, like the rest of the suite — never mocked."""
 
 import time
 
@@ -93,7 +93,7 @@ def test_failure_of_an_old_export_does_not_release_a_newer_one():
     export_records.mark_failed(old.export_id)
     newer = start()
 
-    export_records.mark_failed(old.export_id)  # falha tardia/repetida da antiga
+    export_records.mark_failed(old.export_id)  # late/repeated failure of the old one
 
     assert start().export_id == newer.export_id
 
@@ -120,7 +120,7 @@ def test_touch_pending_renews_the_ttl_of_record_and_pointer(settings):
 
     time.sleep(1.2)
     assert export_records.touch_pending(first.export_id) is True
-    time.sleep(1.2)  # sem o touch, os 2 s originais já teriam vencido
+    time.sleep(1.2)  # without the touch, the original 2 s would have expired
 
     assert export_records.get_record(first.export_id) is not None
     assert start().export_id == first.export_id

@@ -1,6 +1,6 @@
-"""Leitura de um `.apkg` gerado — é um zip com `collection.anki2` (SQLite) e
-um `media` (JSON índice → nome do arquivo). Os testes inspecionam o pacote
-real em vez de detalhes internos do gerador."""
+"""Reads a generated `.apkg` — a zip with `collection.anki2` (SQLite) and a
+`media` file (JSON index → file name). Tests inspect the real package instead
+of the generator's internals."""
 
 import json
 import sqlite3

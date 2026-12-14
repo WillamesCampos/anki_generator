@@ -1,10 +1,9 @@
 """
-Settings compartilhadas entre todos os ambientes.
+Settings shared by every environment.
 
-`local.py` e `production.py` importam este módulo e sobrescrevem apenas o que
-diverge por ambiente (ver `<regra_obrigatoria id="config-ambientes">` em
-PROMPT_REFINADO.md). `python-dotenv` é carregado aqui, uma única vez, na
-inicialização do Django.
+`local.py` and `production.py` import this module and override only what
+differs per environment. `python-dotenv` is loaded here, once, when Django
+starts.
 """
 
 import json
@@ -19,8 +18,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 load_dotenv(BASE_DIR / ".env")
 
-# `<regra_obrigatoria id="env-secrets">`: a SECRET_KEY DEVE vir de DJANGO_SECRET_KEY,
-# nunca hardcoded.
+# SECRET_KEY always comes from DJANGO_SECRET_KEY, never hardcoded.
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 
 DEBUG = False
@@ -33,7 +31,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "django.contrib.sites",  # exigido pelo allauth
+    "django.contrib.sites",  # required by allauth
     "corsheaders",
     "rest_framework",
     "rest_framework_simplejwt",
@@ -56,9 +54,9 @@ AUTHENTICATION_BACKENDS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
-    # CorsMiddleware o mais alto possível na lista, sempre antes de
-    # CommonMiddleware (recomendação da própria lib) — a SPA (Sprint 3,
-    # localhost:5173 em dev) fica em origem diferente da API.
+    # CorsMiddleware as high as possible, always before CommonMiddleware (as
+    # the library recommends): the SPA (localhost:5173 in dev) is served
+    # from a different origin than the API.
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -91,11 +89,10 @@ TEMPLATES = [
 WSGI_APPLICATION = "core.wsgi.application"
 ASGI_APPLICATION = "core.asgi.application"
 
-# `<regra_obrigatoria id="banco-relacional-postgres">`: PostgreSQL é o único
-# banco relacional aceito (auth/Permission/Group/sessões/admin/migrations) —
-# SQLite NUNCA é usado, nem localmente, por paridade dev/prod. Decks/cards/
-# estatísticas vivem no MongoDB (ver apps/decks/infrastructure/mongodb_config.py),
-# que não passa pelo ORM do Django.
+# PostgreSQL is the only relational database (auth/Permission/Group/sessions/
+# admin/migrations). SQLite is never used, not even locally, for dev/prod
+# parity. Decks/cards/statistics live in MongoDB (see
+# apps/decks/infrastructure/mongodb_config.py), outside the Django ORM.
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
@@ -107,8 +104,8 @@ DATABASES = {
     }
 }
 
-# `<regra_obrigatoria id="model-usuario">`: reaproveita o model nativo do
-# Django, com email como chave única — ver apps/accounts/models.py.
+# Reuses Django's built-in user model with email as the unique login key —
+# see apps/accounts/models.py.
 AUTH_USER_MODEL = "accounts.User"
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -120,7 +117,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
-LANGUAGE_CODE = "pt-br"
+LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
@@ -133,14 +130,13 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
-    # `<decisao_resolvida id="...">` (Sprint 1, D1 em design.md): autenticação
-    # via JWT, não sessão — a SPA (S3) fica em origem separada da API.
+    # JWT authentication, not sessions: the SPA (S3) lives on a separate
+    # origin from the API.
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ],
-    # `<regra_obrigatoria id="rate-limiting-circuit-breaker">`: 10 req/s por
-    # usuário/cliente, usando o backend de cache Redis já configurado
-    # (CACHES, mais abaixo neste arquivo).
+    # Rate limit: 10 req/s per user/client, backed by the Redis cache
+    # configured in CACHES below.
     "DEFAULT_THROTTLE_CLASSES": [
         "rest_framework.throttling.UserRateThrottle",
         "rest_framework.throttling.AnonRateThrottle",
@@ -149,26 +145,17 @@ REST_FRAMEWORK = {
         "user": "10/second",
         "anon": "10/second",
     },
-    # Generic Views sobre decks/cards (Mongo) devolvem uma lista Python já
-    # resolvida em `get_queryset()`, não um QuerySet — PageNumberPagination
-    # só precisa de algo fatiável/contável, então funciona igual (ver D2 em
-    # openspec/changes/sprint-2-decks-cards/design.md).
+    # Generic Views over decks/cards (Mongo) return an already-resolved Python
+    # list from `get_queryset()`, not a QuerySet. PageNumberPagination only
+    # needs something sliceable/countable, so it works the same way.
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
 }
 
-# Access token + refresh token mais longo, com rotação a cada uso — ver D1
-# em design.md da Sprint 1. A revogação (blocklist no Redis) é feita em
-# apps/accounts/tokens.py, chamada explicitamente no logout.
-#
-# ACCESS_TOKEN_LIFETIME aumentado de 15min para 1h (Sprint 3) — a duração
-# curta original tornava o fluxo de dev manual (sem tela de login ainda,
-# token gerado via shell e colado no localStorage) irritante de testar.
-# Não exige nenhum ajuste no blocklist de refresh token: o TTL de cada
-# entrada no Redis já é calculado dinamicamente a partir do `exp` real do
-# token (`apps/accounts/tokens.py:revoke_refresh_token`), nunca um valor
-# fixo — então continua "acompanhando" a validade real do token sozinho,
-# em vez de precisar ser sincronizado manualmente aqui.
+# Short-lived access token + longer refresh token, rotated on every use.
+# Revocation (Redis blocklist) lives in apps/accounts/tokens.py and is called
+# explicitly on logout. Each blocklist entry's TTL is derived from the
+# token's real `exp`, so changing the lifetimes here needs no other change.
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(hours=1),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
@@ -176,73 +163,59 @@ SIMPLE_JWT = {
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
 
-# JWT de serviço (Sprint 5, `autenticacao-service-to-service-jwt`) — assina
-# chamadas Django -> microsserviços (hoje só document-generator). Chave
-# DELIBERADAMENTE separada do SIMPLE_JWT acima: um vazamento aqui não deve
-# comprometer sessão de usuário, e vice-versa (ver D4 em
-# openspec/changes/sprint-5-fundacoes-transversais/design.md).
+# Service JWT: signs Django -> microservice calls (currently only
+# document-generator). The key is DELIBERATELY separate from SIMPLE_JWT above,
+# so a leak on one side never compromises the other.
 #
-# `SERVICE_JWT_KEYS` é um JSON `{"kid": "secret", ...}` — todas as chaves que
-# este processo aceita/pode usar. `SERVICE_JWT_ACTIVE_KID` diz qual delas
-# assina tokens novos. Rotação sem downtime: adiciona um kid novo a
-# `SERVICE_JWT_KEYS` nos dois lados (Django e document-generator), promove
-# `SERVICE_JWT_ACTIVE_KID` pra ele, depois remove o kid antigo dos dois
-# lados — dois redeploys, nunca um token rejeitado no meio da troca.
+# `SERVICE_JWT_KEYS` is a JSON `{"kid": "secret", ...}` with every key this
+# process accepts. `SERVICE_JWT_ACTIVE_KID` names the one that signs new
+# tokens. Zero-downtime rotation: add a new kid on both sides (Django and
+# document-generator), promote it to active, then remove the old kid from
+# both sides — two redeploys, no token rejected mid-rotation.
 SERVICE_JWT_KEYS = json.loads(os.environ.get("SERVICE_JWT_KEYS", "{}"))
 SERVICE_JWT_ACTIVE_KID = os.environ.get("SERVICE_JWT_ACTIVE_KID", "")
 
-# Nome do serviço no docker-compose (`document-generator`), resolvido via
-# rede interna do Compose — não `localhost`, que só funcionaria rodando os
-# dois processos fora de container.
+# Docker Compose service name, resolved over the internal Compose network
+# (not `localhost`, which only works with both processes outside containers).
 DOCUMENT_GENERATOR_BASE_URL = os.environ.get(
     "DOCUMENT_GENERATOR_BASE_URL", "http://document-generator:8001"
 )
 
-# `USE_JWT=True` faz o dj-rest-auth delegar a emissão de token pro simplejwt
-# em vez do TokenAuthentication padrão do DRF (um único token sem expiração).
-# `JWT_AUTH_HTTPONLY=False` devolve o refresh token no corpo da resposta em
-# vez de um cookie httponly — a SPA (origem separada, sem cookies) gerencia
-# os tokens ela mesma.
+# `USE_JWT=True` makes dj-rest-auth issue tokens through simplejwt instead of
+# DRF's default non-expiring TokenAuthentication. `JWT_AUTH_HTTPONLY=False`
+# returns the refresh token in the response body instead of an httponly
+# cookie: the SPA (separate origin, no cookies) manages tokens itself.
 REST_AUTH = {
     "USE_JWT": True,
     "JWT_AUTH_HTTPONLY": False,
-    # Sem `rest_framework.authtoken`: autenticação é só JWT, sem o token
-    # legado de sessão única do DRF.
+    # No `rest_framework.authtoken`: authentication is JWT only.
     "TOKEN_MODEL": None,
-    # Serializer próprio (PRD.md §7.1): personaliza o e-mail de "esqueci
-    # minha senha" — template em português e link apontando pro frontend
-    # (FRONTEND_URL), em vez do template/URL padrão do dj-rest-auth (que
-    # assume uma view Django server-rendered, inexistente nesta arquitetura).
+    # Custom serializer: the "forgot password" e-mail links to the frontend
+    # (FRONTEND_URL) instead of dj-rest-auth's default server-rendered Django
+    # view, which does not exist in this API-only architecture.
     "PASSWORD_RESET_SERIALIZER": "apps.accounts.serializers.CustomPasswordResetSerializer",
 }
 
-# allauth: login por e-mail (não username) — User.USERNAME_FIELD já é
-# "email"; sem isso, allauth 65.x usa o default (username), incompatível
-# com o LoginSerializer do dj-rest-auth mandando {email, password}
-# (confirmado via erro real: "Deve incluir 'username' e 'password'").
-# Cadastro local (registro de conta nova) ainda não está conectado — só
-# login, para usuários já existentes (ex.: seed) — ver PRD.md 7.1.
+# allauth: e-mail login (not username). User.USERNAME_FIELD is already
+# "email"; without this, allauth 65.x defaults to username, which breaks
+# dj-rest-auth's LoginSerializer sending {email, password}. Local sign-up is
+# not wired yet — only login for existing users (e.g. seeded ones).
 ACCOUNT_LOGIN_METHODS = {"email"}
-# Default do allauth exige "username" no cadastro (account.W001: conflita
-# com ACCOUNT_LOGIN_METHODS=email) — mesmo sem o cadastro em si conectado
-# ainda, a config precisa ficar consistente. `username` não é user-facing
-# neste projeto (só existe pelo REQUIRED_FIELDS do User, p/ createsuperuser).
-# Formato é LISTA DE STRINGS com "*" pra obrigatório — não dict (testado:
-# um dict aqui faz o parser do allauth iterar só as chaves, sem nunca ver
-# "*", e todo campo vira required=False silenciosamente).
+# allauth's default sign-up requires "username" (account.W001 conflicts with
+# ACCOUNT_LOGIN_METHODS=email), so the config must stay consistent even
+# before sign-up is wired. The format is a LIST OF STRINGS with "*" for
+# required fields — a dict here silently makes every field optional.
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 ACCOUNT_EMAIL_VERIFICATION = "none"
 
-# URL base da SPA — usada só pra montar o link de "redefinir senha" no
-# e-mail (apps/accounts/serializers.py). O backend é puramente API; quem
-# renderiza a tela de "nova senha" é o frontend, não uma view Django.
+# SPA base URL, used only to build the "reset password" link in the e-mail
+# (apps/accounts/serializers.py). The backend is API-only; the frontend
+# renders the "new password" screen.
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173")
 
-# Remetente do e-mail de recuperação de senha. `onboarding@resend.dev` é o
-# endereço de teste que o Resend libera antes de qualquer domínio próprio
-# verificado (ver PROMPT_REFINADO.md — compra do domínio via Cloudflare
-# ainda não aconteceu) — troca pra um endereço do domínio verificado quando
-# o domínio existir.
+# Password-reset sender. `onboarding@resend.dev` is Resend's test address,
+# usable before a custom domain is verified; switch to a verified-domain
+# address once the domain exists.
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "onboarding@resend.dev")
 
 SOCIALACCOUNT_PROVIDERS = {
@@ -256,9 +229,8 @@ SOCIALACCOUNT_PROVIDERS = {
     }
 }
 
-# `<ponto_critico id="idempotencia-revisao">`: retry exponencial, DLQ e rate
-# limiting já estão todos definidos — falta mapear, em change futura, quais
-# operações precisam de garantia de idempotência antes de reprocessar.
+# Open item: exponential retry, DLQ and rate limiting are defined; mapping
+# which operations need idempotency guarantees is planned (see PRD.md).
 
 # Celery + RabbitMQ (broker) + Redis (result backend/cache).
 CELERY_BROKER_URL = os.environ.get(
@@ -271,21 +243,16 @@ CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 
-# `TIME_ZONE` do Django continua UTC (ver acima — grava tudo em UTC no
-# banco, boa prática independente de onde o usuário está) — mas os
-# horários de `CELERY_BEAT_SCHEDULE` (ex.: "meia-noite") devem respeitar o
-# fuso real do usuário, não UTC. `CELERY_TIMEZONE` é lido por
-# `app.config_from_object("django.conf:settings", namespace="CELERY")`
-# (core/celery.py) e é só o fuso usado pra avaliar `crontab(...)` — não
-# afeta como timestamps são armazenados.
+# Django's TIME_ZONE stays UTC (everything is stored in UTC), but
+# CELERY_BEAT_SCHEDULE times (e.g. "midnight") follow the user's real time
+# zone. CELERY_TIMEZONE only affects how `crontab(...)` is evaluated, not how
+# timestamps are stored.
 CELERY_TIMEZONE = "America/Sao_Paulo"
 
-# Primeira task Celery Beat real do projeto (Sprint 6, D4 em
-# openspec/changes/sprint-6-ciclo-de-vida-deck-card/design.md) — purga
-# fisicamente Deck/Card/Category soft-deletados há mais de 7 dias.
-# `crontab` (não `timedelta`) de propósito: horário fixo (meia-noite,
-# CELERY_TIMEZONE acima), em vez de "24h depois de o celery-beat ter
-# iniciado" — que dependeria de quando o container subiu/reiniciou.
+# Daily hard delete of Deck/Card/Category soft-deleted more than 7 days ago.
+# `crontab` (not `timedelta`) on purpose: a fixed time (midnight in
+# CELERY_TIMEZONE) instead of "24h after celery-beat started", which would
+# depend on when the container last restarted.
 CELERY_BEAT_SCHEDULE = {
     "purge-soft-deleted-daily": {
         "task": "apps.decks.tasks.purge_soft_deleted",
@@ -293,24 +260,23 @@ CELERY_BEAT_SCHEDULE = {
     },
 }
 
-# --- Exportação Anki (Sprint 11, D5/D7/D9) ---------------------------------
-# Teto de cards ativos por exportação: cada card é uma chamada de rede
-# sequencial ao gTTS no `document-generator` (100 cards levam ~81-114 s).
+# --- Anki export -------------------------------------------------------------
+# Max active cards per export: each card is a sequential network call to gTTS
+# in `document-generator` (100 cards take ~81-114 s).
 EXPORT_MAX_CARDS = int(os.environ.get("EXPORT_MAX_CARDS", "100"))
-# TTLs do registro Redis da exportação. Completed = 6 dias (1 dia abaixo da
-# lifecycle de 7 dias do S3, pra o ponteiro nunca sobreviver ao objeto).
-# Pending = 900 s (confirmado pelo usuário) — deve
-# ficar acima do `time_limit` da task (design.md, Open Question 2).
+# TTLs of the export's Redis record. Completed = 6 days (1 day below the 7-day
+# S3 lifecycle, so the pointer never outlives the object).
+# Pending = 900 s, which must stay above the task's `time_limit`.
 EXPORT_PENDING_TTL_SECONDS = int(os.environ.get("EXPORT_PENDING_TTL_SECONDS", "900"))
 EXPORT_COMPLETED_TTL_SECONDS = int(
     os.environ.get("EXPORT_COMPLETED_TTL_SECONDS", str(6 * 24 * 3600))
 )
 EXPORT_FAILED_TTL_SECONDS = int(os.environ.get("EXPORT_FAILED_TTL_SECONDS", "3600"))
 
-# Resiliência das chamadas Django -> microsserviço (Sprint 11, D3; critério de
-# aceite 9). Valores confirmados pelo usuário: 2 tentativas, backoff exponencial
-# com jitter (5 s inicial, 30 s máx), breaker abre com 3 operações falhas
-# consecutivas e testa recuperação após 120 s. Estado do breaker no Redis.
+# Resilience of Django -> microservice calls (acceptance criterion 9):
+# 2 attempts, exponential backoff
+# with jitter (5 s initial, 30 s max); the breaker opens after 3 consecutive
+# failed operations and probes for recovery after 120 s. Breaker state in Redis.
 SERVICE_RETRY_ATTEMPTS = int(os.environ.get("SERVICE_RETRY_ATTEMPTS", "2"))
 SERVICE_RETRY_WAIT_INITIAL = float(os.environ.get("SERVICE_RETRY_WAIT_INITIAL", "5"))
 SERVICE_RETRY_WAIT_MAX = float(os.environ.get("SERVICE_RETRY_WAIT_MAX", "30"))
@@ -320,26 +286,24 @@ SERVICE_BREAKER_RESET_TIMEOUT = int(
     os.environ.get("SERVICE_BREAKER_RESET_TIMEOUT", "120")
 )
 
-# Chamada Django -> document-generator na exportação (Sprint 11, D3): política
-# PRÓPRIA da exportação, bem maior que a das demais chamadas — 100 cards de gTTS
-# sequenciais levam 81-114 s e o serviço só responde quando termina. Leitura
-# 300 s e conexão 5 s: decididos pelo usuário.
+# Django -> document-generator call during export: a policy of its OWN, much
+# longer than other calls — 100 sequential gTTS cards take 81-114 s and the
+# service only answers when it finishes. Read timeout 300 s, connect timeout 5 s.
 DOCUMENT_GENERATOR_EXPORT_CONNECT_TIMEOUT = int(
     os.environ.get("DOCUMENT_GENERATOR_EXPORT_CONNECT_TIMEOUT", "5")
 )
 DOCUMENT_GENERATOR_EXPORT_READ_TIMEOUT = int(
     os.environ.get("DOCUMENT_GENERATOR_EXPORT_READ_TIMEOUT", "300")
 )
-# Limites da task de exportação: acima do pior caso (2 x 300 s + backoff ≈ 606 s).
-# 660/720 s confirmados pelo usuário — design.md, Open Question 2.
+# Export task limits: above the worst case (2 x 300 s + backoff ≈ 606 s).
 EXPORT_TASK_SOFT_TIME_LIMIT = int(os.environ.get("EXPORT_TASK_SOFT_TIME_LIMIT", "660"))
 EXPORT_TASK_TIME_LIMIT = int(os.environ.get("EXPORT_TASK_TIME_LIMIT", "720"))
 
-# --- S3 das exportações (Sprint 11, D2) --------------------------------------
-# Credenciais NUNCA aqui: o boto3 as lê de AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY
-# no ambiente. Em dev, AWS_S3_ENDPOINT_URL aponta pro MinIO do compose (interno,
-# usado no upload); AWS_S3_PUBLIC_ENDPOINT_URL é o host que o NAVEGADOR alcança,
-# usado só pra assinar a URL de download. Vazias em produção -> AWS real.
+# --- Export storage (S3) -----------------------------------------------------
+# Credentials NEVER here: boto3 reads AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY
+# from the environment. In dev, AWS_S3_ENDPOINT_URL points to the compose's
+# local S3 (internal, used for uploads); AWS_S3_PUBLIC_ENDPOINT_URL is the host
+# the BROWSER reaches, used only to sign the download URL. Empty in production -> real AWS.
 AWS_S3_EXPORT_BUCKET = os.environ.get("AWS_S3_EXPORT_BUCKET", "")
 AWS_S3_REGION_NAME = os.environ.get("AWS_S3_REGION_NAME", "us-east-1")
 AWS_S3_ENDPOINT_URL = os.environ.get("AWS_S3_ENDPOINT_URL", "")

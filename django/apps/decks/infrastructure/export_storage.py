@@ -1,10 +1,10 @@
 """
-Armazenamento das exportações Anki no S3 (Sprint 11, D1/D2).
+S3 storage for Anki exports.
 
-O bucket é privado; o download é sempre por URL pré-assinada de curta duração,
-**assinada localmente a cada consulta** (HMAC — sem chamada de rede ao S3) e
-nunca guardada nem logada. As credenciais vêm do ambiente (`AWS_ACCESS_KEY_ID`
-/`AWS_SECRET_ACCESS_KEY`), nunca de settings ou do código.
+The bucket is private; downloads always go through a short-lived presigned
+URL, **signed locally on every request** (HMAC — no network call to S3) and
+never stored or logged. Credentials come from the environment
+(`AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`), never from settings or code.
 """
 
 import unicodedata
@@ -16,7 +16,7 @@ from django.conf import settings
 
 
 def export_key(owner_id: str, deck_id: str, content_hash: str) -> str:
-    """Chave escopada por dono e deck; o hash identifica o conteúdo (D2/D7)."""
+    """Key scoped by owner and deck; the hash identifies the content."""
     return f"exports/{owner_id}/{deck_id}/{content_hash}.apkg"
 
 
@@ -27,15 +27,15 @@ def _client(endpoint_url: str = ""):
         endpoint_url=endpoint_url or None,
         config=Config(
             signature_version="s3v4",
-            # MinIO (dev) exige path-style; na AWS real o padrão serve
+            # a local S3 (dev) needs path-style addressing; the default works on real AWS
             s3={"addressing_style": "path" if endpoint_url else "auto"},
         ),
     )
 
 
 def upload_apkg(key: str, data: bytes) -> None:
-    """Grava o `.apkg` no bucket. Erros do S3 sobem (`ClientError`) — quem
-    chama decide como tratá-los (a task marca a exportação como falha)."""
+    """Write the `.apkg` to the bucket. S3 errors propagate (`ClientError`) —
+    the caller decides how to handle them (the task marks the export as failed)."""
     _client(settings.AWS_S3_ENDPOINT_URL).put_object(
         Bucket=settings.AWS_S3_EXPORT_BUCKET,
         Key=key,
@@ -59,12 +59,12 @@ def _content_disposition(download_name: str) -> str:
 
 
 def presigned_download_url(key: str, download_name: str = "") -> str:
-    """URL de download válida por `EXPORT_DOWNLOAD_URL_TTL_SECONDS` (15 min)."""
+    """Download URL valid for `EXPORT_DOWNLOAD_URL_TTL_SECONDS` (15 min)."""
     params = {"Bucket": settings.AWS_S3_EXPORT_BUCKET, "Key": key}
     if download_name:
         params["ResponseContentDisposition"] = _content_disposition(download_name)
 
-    # o host assinado precisa ser alcançável por quem vai abrir a URL
+    # the signed host must be reachable by whoever opens the URL
     endpoint = settings.AWS_S3_PUBLIC_ENDPOINT_URL or settings.AWS_S3_ENDPOINT_URL
     return _client(endpoint).generate_presigned_url(
         "get_object",

@@ -1,7 +1,6 @@
 """
-Autorização por `Group` nas views de decks/cards/categories/reviews (Sprint 5,
-`permissoes-grupo-sem-contenttype`) — substitui `IsAuthenticated` puro. Ver
-openspec/changes/sprint-5-fundacoes-transversais/specs/group-based-authorization/spec.md.
+`Group`-based authorization on the decks/cards/categories/reviews views —
+replaces plain `IsAuthenticated`.
 """
 
 import pytest
@@ -43,9 +42,9 @@ def test_user_without_group_is_denied_on_card_review_endpoint(client_a, owner_a)
         "/api/v1/cards/",
         {
             "front": "network",
-            "back": "rede",
+            "back": "computer network",
             "front_description": "The network is down today.",
-            "back_description": "A rede esta fora do ar hoje.",
+            "back_description": "The network is down today.",
             "deck_id": deck_id,
         },
         format="json",

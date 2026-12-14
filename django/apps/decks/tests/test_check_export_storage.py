@@ -1,7 +1,6 @@
-"""`manage.py check_export_storage` (Sprint 11): valida de ponta a ponta o
-bucket, a região e as credenciais IAM configuradas — grava, baixa por URL
-pré-assinada e apaga um arquivo de teste — com mensagens acionáveis pros erros
-típicos de configuração da AWS."""
+"""`manage.py check_export_storage`: end-to-end check of the configured bucket,
+region and IAM credentials — writes, downloads through a presigned URL and
+deletes a test file — with actionable messages for typical AWS setup errors."""
 
 from io import StringIO
 
@@ -27,7 +26,7 @@ def test_healthy_setup_round_trips_and_leaves_the_bucket_clean(s3_bucket):
 
     assert "OK" in output
     assert "PutObject" in output and "GetObject" in output and "DeleteObject" in output
-    assert objects(s3_bucket) == []  # o arquivo de teste foi apagado
+    assert objects(s3_bucket) == []  # the test file was deleted
 
 
 def test_probe_object_lives_under_the_exports_prefix(s3_bucket, monkeypatch):
@@ -54,7 +53,7 @@ def test_missing_bucket_setting_tells_which_variable_to_set(settings):
 def test_nonexistent_bucket_is_reported_clearly(s3_bucket, settings):
     settings.AWS_S3_EXPORT_BUCKET = "bucket-that-does-not-exist"
 
-    with pytest.raises(CommandError, match="não existe"):
+    with pytest.raises(CommandError, match="does not exist"):
         run()
 
 

@@ -1,13 +1,13 @@
 """
-Implementações dos Repositórios
+Repository implementations
 
-Este módulo contém as implementações concretas dos repositórios usando MongoDB.
-Cada repositório implementa sua respectiva interface do domínio.
+This module holds the concrete MongoDB repository implementations.
+Each repository implements its domain interface.
 
-Implementações disponíveis:
-- CardRepository: Implementação MongoDB do ICardRepository
-- DeckRepository: Implementação MongoDB do IDeckRepository
-- GenerationSessionRepository: Implementação MongoDB do IGenerationSessionRepository
+Available implementations:
+- CardRepository: MongoDB implementation of ICardRepository
+- DeckRepository: MongoDB implementation of IDeckRepository
+- GenerationSessionRepository: MongoDB implementation of IGenerationSessionRepository
 """
 
 from .card_repository import CardRepository

@@ -1,11 +1,10 @@
 """
-CRUD dos endpoints de Deck/Category/Card (PRD Sprint 2, 2.1) via Generic
-Views do DRF sobre repositório Motor (D2/D3 em
-openspec/changes/sprint-2-decks-cards/design.md).
+CRUD for the Deck/Category/Card endpoints via DRF Generic Views over the
+Mongo repositories.
 
-Fluxos longos limpam o cache manualmente entre passos — o throttle de 10
-req/s (Sprint 7) é por segundo, não por teste, e uma
-sequência de create/get/patch/delete real facilmente excede isso.
+Long flows clear the cache by hand between steps — the 10 req/s throttle is
+per second, not per test, and a real create/get/patch/delete sequence
+easily exceeds it.
 """
 
 import pytest
@@ -57,7 +56,7 @@ def test_deck_update_and_delete(client_a):
 @pytest.mark.django_db
 def test_category_create_and_delete(client_a):
     response = client_a.post(
-        "/api/v1/categories/", {"name": "Programação"}, format="json"
+        "/api/v1/categories/", {"name": "Programming"}, format="json"
     )
     assert response.status_code == 201
     category_id = response.data["id"]
@@ -69,9 +68,7 @@ def test_category_create_and_delete(client_a):
 
 @pytest.mark.django_db
 def test_card_create_and_update(client_a):
-    response = client_a.post(
-        "/api/v1/decks/", {"title": "Deck de Cards"}, format="json"
-    )
+    response = client_a.post("/api/v1/decks/", {"title": "Cards Deck"}, format="json")
     deck_id = response.data["id"]
 
     cache.clear()
@@ -81,7 +78,7 @@ def test_card_create_and_update(client_a):
             "front": "server",
             "back": "servidor",
             "front_description": "The server crashed twice today.",
-            "back_description": "O servidor caiu duas vezes hoje.",
+            "back_description": "The server went down twice today.",
             "deck_id": deck_id,
         },
         format="json",
@@ -108,9 +105,9 @@ def test_card_list_filtered_by_deck(client_a):
         "/api/v1/cards/",
         {
             "front": "database",
-            "back": "banco de dados",
+            "back": "an organized collection of data",
             "front_description": "The database needs a backup soon.",
-            "back_description": "O banco de dados precisa de um backup em breve.",
+            "back_description": "The database needs a backup soon.",
             "deck_id": deck_id,
         },
         format="json",
@@ -145,9 +142,9 @@ def test_card_list_is_paginated_ten_at_a_time(client_a, owner_a):
         CardRepository().save(
             Card(
                 front=Word(front),
-                back=Translation(f"tradução de {front}"),
+                back=Translation(f"translation of {front}"),
                 front_description=f"Description for {front} card.",
-                back_description=f"Descrição suficientemente longa de {front}.",
+                back_description=f"A sufficiently long description of {front}.",
                 owner_id=owner_id,
                 deck_id=deck.id,
             )
@@ -171,7 +168,7 @@ def test_card_list_is_paginated_ten_at_a_time(client_a, owner_a):
 
 @pytest.mark.django_db
 def test_cross_tenant_deck_access_returns_404(client_a, client_b):
-    response = client_a.post("/api/v1/decks/", {"title": "Privado"}, format="json")
+    response = client_a.post("/api/v1/decks/", {"title": "Private"}, format="json")
     deck_id = response.data["id"]
 
     cache.clear()

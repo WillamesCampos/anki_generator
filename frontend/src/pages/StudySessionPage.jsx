@@ -9,10 +9,10 @@ import Card from "../components/ui/Card";
 import "./StudySessionPage.css";
 
 const RATINGS = [
-  { value: "again", label: "Errei" },
-  { value: "hard", label: "Difícil" },
-  { value: "good", label: "Bom" },
-  { value: "easy", label: "Fácil" },
+  { value: "again", label: "Again" },
+  { value: "hard", label: "Hard" },
+  { value: "good", label: "Good" },
+  { value: "easy", label: "Easy" },
 ];
 
 function requestError(error, fallback) {
@@ -31,9 +31,9 @@ export default function StudySessionPage() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // Busca os cards devidos do deck uma única vez, ao montar — sem sessão
-  // persistida (D2 em design.md): reabrir a tela sempre recomeça do zero,
-  // buscando os cards devidos naquele momento.
+  // Fetch the deck's due cards once, on mount — no persisted session:
+  // reopening the screen always starts over with the cards due at that
+  // moment.
   useEffect(() => {
     let cancelled = false;
 
@@ -45,7 +45,7 @@ export default function StudySessionPage() {
       })
       .catch((requestErr) => {
         if (!cancelled) {
-          setError(requestError(requestErr, "Não foi possível carregar a sessão de estudo."));
+          setError(requestError(requestErr, "Could not load the study session."));
         }
       })
       .finally(() => {
@@ -73,13 +73,13 @@ export default function StudySessionPage() {
         setRevealed(false);
       }
     } catch (requestErr) {
-      setError(requestError(requestErr, "Não foi possível registrar a avaliação."));
+      setError(requestError(requestErr, "Could not record the rating."));
     } finally {
       setSubmitting(false);
     }
   }
 
-  if (loading) return <p>Carregando sessão de estudo…</p>;
+  if (loading) return <p>Loading study session…</p>;
   if (error && cards.length === 0) return <p role="alert">{error}</p>;
   if (!deck) return null;
 
@@ -89,42 +89,42 @@ export default function StudySessionPage() {
     <section className="deck-page study-session">
       <header className="deck-page__header">
         <div>
-          <p className="deck-page__eyebrow">Sessão de estudo</p>
+          <p className="deck-page__eyebrow">Study session</p>
           <h1 className="deck-page__title">{deck.title}</h1>
         </div>
         <Button as={Link} variant="secondary" to={`/decks/${deckId}`}>
-          Voltar ao deck
+          Back to deck
         </Button>
       </header>
 
       {error && <p className="study-session__error" role="alert">{error}</p>}
 
       {total === 0 && (
-        <Card title="Nada por aqui agora">
+        <Card title="Nothing here right now">
           <p className="study-session__empty-text">
-            Nenhum card devido agora neste deck.
+            No cards due in this deck right now.
           </p>
         </Card>
       )}
 
       {total > 0 && sessionComplete && (
-        <Card title="Sessão concluída">
+        <Card title="Session complete">
           <p className="study-session__summary">
-            Você revisou {reviewedCount} {reviewedCount === 1 ? "card" : "cards"} neste deck.
+            You reviewed {reviewedCount} {reviewedCount === 1 ? "card" : "cards"} in this deck.
           </p>
-          <Button as={Link} to={`/decks/${deckId}`}>Voltar ao deck</Button>
+          <Button as={Link} to={`/decks/${deckId}`}>Back to deck</Button>
         </Card>
       )}
 
       {total > 0 && !sessionComplete && (
         <>
           <p className="study-session__progress" aria-live="polite">
-            Card {currentIndex + 1} de {total}
+            Card {currentIndex + 1} of {total}
           </p>
 
           <Card title={cards[currentIndex].front}>
             {!revealed && (
-              <Button onClick={() => setRevealed(true)}>Mostrar resposta</Button>
+              <Button onClick={() => setRevealed(true)}>Show answer</Button>
             )}
 
             {revealed && (

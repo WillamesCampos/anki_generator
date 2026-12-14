@@ -36,17 +36,17 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test("normaliza a distribuição e expõe um resumo acessível", () => {
+test("normalizes the distribution and exposes an accessible summary", () => {
   render(
     <RatingDistributionChart
       distribution={{ again: 2, good: 5 }}
-      ariaLabel="Distribuição de teste"
+      ariaLabel="Test distribution"
       summaryId="rating-summary-test"
-      datasetLabel="Revisões de teste"
+      datasetLabel="Test reviews"
     />,
   );
 
-  const chart = screen.getByRole("img", { name: "Distribuição de teste" });
+  const chart = screen.getByRole("img", { name: "Test distribution" });
   expect(chart).toHaveAttribute("data-values", "2,0,5,0");
   expect(chart).toHaveAttribute("aria-describedby", "rating-summary-test");
   expect(chart).toHaveAttribute("data-border-color", colors.textPrimary);
@@ -56,49 +56,49 @@ test("normaliza a distribuição e expõe um resumo acessível", () => {
   expect(chart).toHaveAttribute("data-y-begin-at-zero", "true");
   expect(chart).toHaveAttribute("data-tooltip-background", colors.bgDark);
 
-  const summary = screen.getByRole("list", { name: "Resumo das classificações" });
+  const summary = screen.getByRole("list", { name: "Rating summary" });
   expect(summary).toHaveAttribute("id", "rating-summary-test");
-  expect(summary).toHaveTextContent("Errou2");
-  expect(summary).toHaveTextContent("Difícil0");
-  expect(summary).toHaveTextContent("Bom5");
-  expect(summary).toHaveTextContent("Fácil0");
+  expect(summary).toHaveTextContent("Again2");
+  expect(summary).toHaveTextContent("Hard0");
+  expect(summary).toHaveTextContent("Good5");
+  expect(summary).toHaveTextContent("Easy0");
 });
 
-test("desativa animação quando o usuário prefere movimento reduzido", () => {
+test("disables animation when the user prefers reduced motion", () => {
   vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({ matches: true }));
 
   render(
     <RatingDistributionChart
       distribution={{}}
-      ariaLabel="Distribuição reduzida"
+      ariaLabel="Reduced distribution"
       summaryId="rating-summary-reduced"
-      datasetLabel="Revisões reduzidas"
+      datasetLabel="Reduced reviews"
     />,
   );
 
-  expect(screen.getByRole("img", { name: "Distribuição reduzida" })).toHaveAttribute(
+  expect(screen.getByRole("img", { name: "Reduced distribution" })).toHaveAttribute(
     "data-animation",
     "disabled",
   );
 });
 
-test("encaminha a referência opcional para o gráfico", () => {
+test("forwards the optional ref to the chart", () => {
   const chartRef = createRef();
 
   render(
     <RatingDistributionChart
       distribution={{}}
-      ariaLabel="Distribuição exportável"
+      ariaLabel="Exportable distribution"
       summaryId="rating-summary-export"
-      datasetLabel="Revisões exportáveis"
+      datasetLabel="Exportable reviews"
       chartRef={chartRef}
     />,
   );
 
-  expect(chartRef.current).toBe(screen.getByRole("img", { name: "Distribuição exportável" }));
+  expect(chartRef.current).toBe(screen.getByRole("img", { name: "Exportable distribution" }));
 });
 
-test("define o layout responsivo compartilhado", () => {
+test("defines the shared responsive layout", () => {
   expect(chartStyles).toContain(".rating-chart__canvas");
   expect(chartStyles).toContain("min-height: 320px;");
   expect(chartStyles).toContain(".rating-chart__summary");

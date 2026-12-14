@@ -1,10 +1,10 @@
 """
-Exceções de validação de domínio. Toda violação de invariante em
-entidades/objetos de valor (`Card`, `Deck`, `Category`, `CardReview`,
-`Word`, `Translation`, `AudioPath`, `GenerationSession`) usa
-`DomainValidationError` em vez de `ValueError` puro — quem captura sabe
-que é "um erro de validação nosso" via `except DomainValidationError`
-(que por sua vez é um `except AppError`, ver core/exceptions.py).
+Domain validation exceptions. Every invariant violation in
+entities/value objects (`Card`, `Deck`, `Category`, `CardReview`,
+`Word`, `Translation`, `AudioPath`, `GenerationSession`) raises
+`DomainValidationError` instead of a plain `ValueError` — callers know it
+is "one of our validation errors" via `except DomainValidationError`
+(which in turn is an `except AppError`, see core/exceptions.py).
 """
 
 from core.exceptions import AppError

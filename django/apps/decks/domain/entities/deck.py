@@ -1,13 +1,13 @@
 """
-Entidade Deck - Representa uma coleção de cards do Anki
+Deck entity - a collection of Anki cards
 
-Um Deck é uma coleção organizada de cards que serão estudados no Anki.
-Cada deck tem:
-- Identidade única
-- Título e descrição
-- Lista de cards
-- Metadados (criação, atualização, etc.)
-- Regras de negócio específicas
+A Deck is an organized collection of cards to be studied in Anki.
+Each deck has:
+- A unique identity
+- Title and description
+- A list of cards
+- Metadata (creation, update, etc.)
+- Specific business rules
 """
 
 import uuid
@@ -22,66 +22,66 @@ from ..exceptions import DomainValidationError
 @dataclass
 class Deck:
     """
-    Entidade Deck representa uma coleção de cards do Anki.
+    The Deck entity represents a collection of Anki cards.
 
     Atributos:
-    - title: Título do deck
-    - id: Identificador único (UUID)
-    - description: Descrição opcional do deck
-    - cards: Lista de cards no deck
-    - max_cards_per_generation: Máximo de cards por geração (padrão 10)
-    - created_at: Data de criação
-    - updated_at: Data da última atualização
+    - title: Deck title
+    - id: Unique identifier (UUID)
+    - description: Optional deck description
+    - cards: Cards in the deck
+    - max_cards_per_generation: Maximum cards per generation (default 10)
+    - created_at: Creation date
+    - updated_at: Last update date
     """
 
-    # Propriedades básicas (obrigatórias)
+    # Basic properties (required)
     title: str
     owner_id: str
 
-    # Identidade única da entidade
+    # Entity unique identity
     id: uuid.UUID = field(default_factory=uuid.uuid4)
 
     # Campos opcionais
     description: str = ""
     category_id: Optional[uuid.UUID] = None
 
-    # Cards do deck
+    # Deck cards
     cards: List[Card] = field(default_factory=list)
 
-    # Configurações
+    # Settings
     max_cards_per_generation: int = 10
 
     # Metadados
     created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
-    # Auditoria (Sprint 5) — quem criou/alterou por último, preenchido pelo
-    # serializer a partir da request autenticada, nunca aceito do cliente.
+    # Audit — who created/last changed it, filled by the serializer from the
+    # authenticated request, never accepted from the client.
     created_by: Optional[str] = None
     updated_by: Optional[str] = None
 
-    # Ciclo de vida (Sprint 6) — soft delete via timestamp (não booleano,
-    # permite calcular a janela de retenção de 7 dias diretamente) e meta
-    # de cards a revisar por dia, substituindo a meta client-side da
-    # Sprint 3 (ver deck-daily-review-goal).
+    # Lifecycle — timestamp-based soft delete (not a boolean, so the 7-day
+    # retention window can be computed directly) and a daily review goal,
+    # replacing the earlier client-side goal from the
+    # first version (see the "Architecture decisions" section in PRD.md).
     deleted_at: Optional[datetime] = None
     daily_review_goal: Optional[int] = None
 
     def __post_init__(self):
         """
-        Validações que são executadas após a criação do objeto.
+        Validations run after the object is created.
         """
         self._validate_deck()
 
     def _validate_deck(self) -> None:
         """
-        Valida se o deck está em estado válido.
+        Validate that the deck is in a valid state.
 
-        Regras de negócio:
-        1. Título não pode estar vazio
-        2. Máximo de cards por geração deve ser entre 1 e 20
-        3. Descrição pode ser vazia mas não None
-        4. owner_id é obrigatório (isolamento multi-tenant)
+        Business rules:
+        1. Title cannot be empty
+        2. Max cards per generation must be between 1 and 20
+        3. Description may be empty but not None
+        4. owner_id is required (multi-tenant isolation)
         """
         if not self.title or not self.title.strip():
             raise DomainValidationError("Deck title cannot be empty")
@@ -100,61 +100,61 @@ class Deck:
         if self.daily_review_goal is not None and self.daily_review_goal <= 0:
             raise DomainValidationError("daily_review_goal must be a positive integer")
 
-        # Normaliza o título
+        # Normalize the title
         self.title = self.title.strip()
 
     @property
     def card_count(self) -> int:
         """
-        Retorna o número de cards no deck.
+        Return the number of cards in the deck.
         """
         return len(self.cards)
 
     @property
     def is_empty(self) -> bool:
         """
-        Verifica se o deck está vazio.
+        Check whether the deck is empty.
         """
         return self.card_count == 0
 
     @property
     def has_cards(self) -> bool:
         """
-        Verifica se o deck tem cards.
+        Check whether the deck has cards.
         """
         return self.card_count > 0
 
     @property
     def unique_fronts(self) -> Set[str]:
         """
-        Retorna um conjunto com todas as palavras únicas no deck.
-        Útil para verificação de duplicatas.
+        Return a set with every unique word in the deck.
+        Useful for duplicate checks.
         """
         return {card.front.normalized for card in self.cards}
 
     @property
     def contexts_used(self) -> Set[str]:
         """
-        Retorna um conjunto com todos os contextos usados no deck.
+        Return a set with every context used in the deck.
         """
         return {card.context for card in self.cards if card.context}
 
     def add_card(self, card: Card) -> None:
         """
-        Adiciona um card ao deck.
+        Add a card to the deck.
 
-        Regras de negócio:
-        1. Card não pode ser None
-        2. Card deve ser associado ao deck
-        3. Atualiza timestamp de modificação
+        Business rules:
+        1. Card cannot be None
+        2. Card must be linked to the deck
+        3. Update the modification timestamp
         """
         if card is None:
             raise DomainValidationError("Card cannot be None")
 
-        # Associa o card ao deck
+        # Link the card to the deck
         card.assign_to_deck(self.id)
 
-        # Adiciona o card à lista
+        # Append the card to the list
         self.cards.append(card)
 
         # Atualiza timestamp
@@ -162,10 +162,10 @@ class Deck:
 
     def add_cards(self, cards: List[Card]) -> None:
         """
-        Adiciona múltiplos cards ao deck.
+        Add multiple cards to the deck.
 
         Args:
-            cards: Lista de cards para adicionar
+            cards: Cards to add
         """
         if not cards:
             return
@@ -175,13 +175,13 @@ class Deck:
 
     def remove_card(self, card_id: uuid.UUID) -> bool:
         """
-        Remove um card do deck.
+        Remove a card from the deck.
 
         Args:
-            card_id: ID do card a ser removido
+            card_id: ID of the card to remove
 
         Returns:
-            True se o card foi removido, False se não foi encontrado
+            True if the card was removed, False if it was not found
         """
         for i, card in enumerate(self.cards):
             if card.id == card_id:
@@ -193,13 +193,13 @@ class Deck:
 
     def get_card_by_id(self, card_id: uuid.UUID) -> Optional[Card]:
         """
-        Busca um card pelo ID.
+        Find a card by ID.
 
         Args:
-            card_id: ID do card
+            card_id: Card ID
 
         Returns:
-            Card se encontrado, None caso contrário
+            The Card if found, None otherwise
         """
         for card in self.cards:
             if card.id == card_id:
@@ -209,38 +209,38 @@ class Deck:
 
     def get_cards_by_context(self, context: str) -> List[Card]:
         """
-        Busca cards por contexto.
+        Find cards by context.
 
         Args:
-            context: Contexto para buscar
+            context: Context to search for
 
         Returns:
-            Lista de cards que usam o contexto especificado
+            Cards using the given context
         """
         return [card for card in self.cards if card.context == context]
 
     def has_front(self, front: str) -> bool:
         """
-        Verifica se o deck já contém uma palavra específica.
+        Check whether the deck already contains a given word.
 
         Args:
-            front: Frente para verificar
+            front: Front to check
 
         Returns:
-            True se a palavra já existe no deck
+            True if the word already exists in the deck
         """
         front_normalized = front.lower().strip()
         return front_normalized in self.unique_fronts
 
     def find_similar_card(self, front: str) -> Optional[Card]:
         """
-        Busca um card similar à palavra especificada.
+        Find a card similar to the given word.
 
         Args:
-            front: Frente para buscar
+            front: Front to search for
 
         Returns:
-            Card similar se encontrado, None caso contrário
+            A similar Card if found, None otherwise
         """
         front_normalized = front.lower().strip()
 
@@ -252,24 +252,24 @@ class Deck:
 
     def can_add_more_cards(self, count: int = 1) -> bool:
         """
-        Verifica se pode adicionar mais cards sem exceder o limite.
+        Check whether more cards can be added without exceeding the limit.
 
         Args:
-            count: Número de cards que se deseja adicionar
+            count: Number of cards to add
 
         Returns:
-            True se pode adicionar, False caso contrário
+            True if they can be added, False otherwise
         """
         return (
             self.card_count + count <= self.max_cards_per_generation * 10
-        )  # Limite razoável
+        )  # Reasonable limit
 
     def get_generation_batches(self) -> List[List[Card]]:
         """
-        Divide os cards em lotes para geração.
+        Split the cards into generation batches.
 
         Returns:
-            Lista de lotes, cada um com até max_cards_per_generation cards
+            Batches of up to max_cards_per_generation cards each
         """
         batches = []
         for i in range(0, len(self.cards), self.max_cards_per_generation):
@@ -280,10 +280,10 @@ class Deck:
 
     def update_title(self, new_title: str) -> None:
         """
-        Atualiza o título do deck.
+        Update the deck title.
 
         Args:
-            new_title: Novo título
+            new_title: New title
         """
         if not new_title or not new_title.strip():
             raise DomainValidationError("Deck title cannot be empty")
@@ -293,10 +293,10 @@ class Deck:
 
     def update_description(self, new_description: str) -> None:
         """
-        Atualiza a descrição do deck.
+        Update the deck description.
 
         Args:
-            new_description: Nova descrição
+            new_description: New description
         """
         if new_description is None:
             new_description = ""
@@ -306,33 +306,33 @@ class Deck:
 
     def soft_delete(self) -> None:
         """
-        Marca o deck como excluído (soft delete) — não remove fisicamente.
-        A janela de retenção de 7 dias é calculada a partir de `deleted_at`
-        pelo purge job (Celery Beat), não por um campo separado.
+        Mark the deck as deleted (soft delete) — it is not physically removed.
+        The 7-day retention window is computed from `deleted_at` by the
+        purge job (Celery Beat), not from a separate field.
         """
         self.deleted_at = datetime.now(timezone.utc)
         self.updated_at = self.deleted_at
 
     def update_daily_review_goal(self, goal: Optional[int]) -> None:
         """
-        Atualiza a meta diária de cards a revisar deste deck.
+        Update this deck's daily review goal.
 
         Args:
-            goal: Nova meta, ou None para remover a meta definida.
+            goal: New goal, or None to clear it.
         """
         self.daily_review_goal = goal
         self.updated_at = datetime.now(timezone.utc)
 
     def clear_cards(self) -> None:
         """
-        Remove todos os cards do deck.
+        Remove every card from the deck.
         """
         self.cards.clear()
         self.updated_at = datetime.now(timezone.utc)
 
     def to_dict(self) -> dict:
         """
-        Converte o deck para dicionário.
+        Convert the deck to a dictionary.
         """
         return {
             "id": str(self.id),
@@ -355,7 +355,7 @@ class Deck:
     @classmethod
     def from_dict(cls, data: dict) -> "Deck":
         """
-        Cria um deck a partir de um dicionário.
+        Build a deck from a dictionary.
         """
         deck = cls(
             id=uuid.UUID(data["id"]),
@@ -378,7 +378,7 @@ class Deck:
             daily_review_goal=data.get("daily_review_goal"),
         )
 
-        # Adiciona os cards
+        # Add the cards
         cards_data = data.get("cards", [])
         for card_data in cards_data:
             card = Card.from_dict(card_data)

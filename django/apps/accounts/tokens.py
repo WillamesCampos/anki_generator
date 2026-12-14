@@ -1,10 +1,9 @@
 """
-Blocklist de refresh token no Redis (D1 em design.md desta sprint): o logout
-revoga o refresh token imediatamente, em vez de esperar a expiração natural
-— é o que torna o JWT "não-stateless-puro" seguro o suficiente pra usar.
+Refresh-token blocklist in Redis: logout revokes the refresh token
+immediately instead of waiting for it to expire.
 
-Reaproveita o cache Redis já configurado em `core/settings/base.py`
-(`CACHES["default"]`), em vez de introduzir um componente novo.
+Reuses the Redis cache already configured in `core/settings/base.py`
+(`CACHES["default"]`) instead of adding a new component.
 """
 
 import time
@@ -18,7 +17,7 @@ def _blocklist_key(jti: str) -> str:
 
 
 def revoke_refresh_token(raw_token: str) -> None:
-    """Marca o refresh token como revogado até sua expiração natural."""
+    """Mark the refresh token as revoked until it naturally expires."""
     token = RefreshToken(raw_token)
     jti = token["jti"]
     ttl_seconds = max(int(token["exp"] - time.time()), 0)

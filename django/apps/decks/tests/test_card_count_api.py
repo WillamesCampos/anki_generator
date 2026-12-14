@@ -1,4 +1,4 @@
-"""Contrato mínimo de contagem de cards por deck (Sprint 7)."""
+"""Minimal per-deck card count contract."""
 
 import pytest
 from django.core.cache import cache
@@ -7,9 +7,9 @@ from django.core.cache import cache
 def card_payload(deck_id, front="network"):
     return {
         "front": front,
-        "back": "rede",
+        "back": "connected computers",
         "front_description": "The network is stable today.",
-        "back_description": "A rede está estável hoje.",
+        "back_description": "Connected computers sharing data.",
         "deck_id": deck_id,
     }
 
@@ -45,7 +45,7 @@ def test_card_count_excludes_soft_deleted_cards(client_a):
 
 @pytest.mark.django_db
 def test_card_count_does_not_expose_another_owners_cards(client_a, client_b):
-    deck = client_a.post("/api/v1/decks/", {"title": "Privado"}, format="json").data
+    deck = client_a.post("/api/v1/decks/", {"title": "Private"}, format="json").data
     cache.clear()
     client_a.post("/api/v1/cards/", card_payload(deck["id"]), format="json")
 
@@ -70,15 +70,9 @@ def test_card_count_requires_a_valid_deck_id(client_a, query):
     [
         {
             "word": "network",
-            "translation": "rede",
+            "translation": "a group of connected computers",
             "example_original": "The network is stable today.",
-            "example_translated": "A rede está estável hoje.",
-        },
-        {
-            "frente": "network",
-            "verso": "rede",
-            "descricao_frente": "The network is stable today.",
-            "descricao_verso": "A rede está estável hoje.",
+            "example_translated": "The network is stable today.",
         },
     ],
 )

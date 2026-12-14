@@ -4,7 +4,7 @@ from rest_framework.views import APIView
 
 
 class HealthCheckView(APIView):
-    """Endpoint mínimo para validar que o Django sobe corretamente (Sprint 0, tasks.md 2.5)."""
+    """Minimal endpoint confirming the Django service is up."""
 
     permission_classes = [AllowAny]
 

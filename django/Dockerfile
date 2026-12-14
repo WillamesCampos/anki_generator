@@ -10,8 +10,7 @@ RUN apt-get update \
 
 RUN pip install --no-cache-dir poetry==2.1.2
 
-# `<regra_obrigatoria id="usuario-nao-root">`: container roda com usuário
-# dedicado ao projeto, nunca root.
+# The container runs as a dedicated project user, never root.
 RUN groupadd --system anki_generator \
     && useradd --system --gid anki_generator --create-home --home-dir /home/anki_generator anki_generator
 
@@ -29,6 +28,6 @@ RUN chmod +x /entrypoint.sh \
 
 USER anki_generator
 
-# `<regra_obrigatoria id="entrypoint">`: inicialização via script entrypoint.
+# Startup goes through the entrypoint script.
 ENTRYPOINT ["/entrypoint.sh"]
 CMD ["web"]

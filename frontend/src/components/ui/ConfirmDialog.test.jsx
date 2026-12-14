@@ -5,13 +5,13 @@ import { describe, expect, test, vi } from "vitest";
 import ConfirmDialog from "./ConfirmDialog";
 
 describe("ConfirmDialog", () => {
-  test("não renderiza quando está fechado", () => {
-    render(<ConfirmDialog open={false} title="Excluir deck" onConfirm={() => {}} onCancel={() => {}} />);
+  test("does not render when closed", () => {
+    render(<ConfirmDialog open={false} title="Delete deck" onConfirm={() => {}} onCancel={() => {}} />);
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  test("avisa sobre os sete dias e exige confirmação explícita", async () => {
+  test("warns about the seven days and requires explicit confirmation", async () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn();
     const onCancel = vi.fn();
@@ -19,17 +19,17 @@ describe("ConfirmDialog", () => {
     render(
       <ConfirmDialog
         open
-        title="Excluir deck"
-        message="Este deck entrará na janela de retenção antes da remoção permanente."
+        title="Delete deck"
+        message="This deck will enter the retention window before permanent removal."
         onConfirm={onConfirm}
         onCancel={onCancel}
       />,
     );
 
-    expect(screen.getByRole("dialog", { name: "Excluir deck" })).toHaveTextContent("7 dias");
+    expect(screen.getByRole("dialog", { name: "Delete deck" })).toHaveTextContent("7 days");
 
-    await user.click(screen.getByRole("button", { name: "Cancelar" }));
-    await user.click(screen.getByRole("button", { name: "Confirmar exclusão" }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", { name: "Confirm deletion" }));
 
     expect(onCancel).toHaveBeenCalledOnce();
     expect(onConfirm).toHaveBeenCalledOnce();

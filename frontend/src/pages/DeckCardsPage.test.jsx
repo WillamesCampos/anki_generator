@@ -18,14 +18,14 @@ vi.mock("../api/decks", () => ({
   fetchDeck: vi.fn(),
 }));
 
-const DECK = { id: "deck-1", title: "Inglês técnico" };
+const DECK = { id: "deck-1", title: "Technical English" };
 const CARD = {
   id: "card-1",
   deck_id: "deck-1",
   front: "network",
-  back: "rede",
+  back: "connected computers",
   front_description: "The network is stable.",
-  back_description: "A rede está estável.",
+  back_description: "Connected computers sharing data.",
   tags: ["infra"],
 };
 
@@ -39,7 +39,7 @@ function renderPage() {
   );
 }
 
-describe("cards do deck", () => {
+describe("deck cards", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     fetchDeck.mockResolvedValue(DECK);
@@ -51,38 +51,38 @@ describe("cards do deck", () => {
     });
   });
 
-  test("mostra o estado vazio na página dedicada", async () => {
+  test("shows the empty state on the dedicated page", async () => {
     renderPage();
 
-    expect(await screen.findByRole("heading", { name: "Cards de Inglês técnico" })).toBeInTheDocument();
-    expect(screen.getByText("Este deck ainda não tem cards.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Voltar ao deck" })).toHaveAttribute(
+    expect(await screen.findByRole("heading", { name: "Cards in Technical English" })).toBeInTheDocument();
+    expect(screen.getByText("This deck has no cards yet.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to deck" })).toHaveAttribute(
       "href",
       "/decks/deck-1",
     );
   });
 
-  test("lista cards usando os quatro novos campos", async () => {
+  test("lists cards using the four new fields", async () => {
     fetchCardsByDeck.mockResolvedValue({ count: 1, next: null, previous: null, results: [CARD] });
     renderPage();
 
     expect(await screen.findByRole("heading", { name: "network" })).toBeInTheDocument();
-    expect(screen.getByText("rede")).toBeInTheDocument();
+    expect(screen.getByText("connected computers")).toBeInTheDocument();
     expect(screen.getByText("The network is stable.")).toBeInTheDocument();
-    expect(screen.getByText("A rede está estável.")).toBeInTheDocument();
+    expect(screen.getByText("Connected computers sharing data.")).toBeInTheDocument();
   });
 
-  test("renderiza o formulário antes da lista", async () => {
+  test("renders the form before the list", async () => {
     fetchCardsByDeck.mockResolvedValue({ count: 1, next: null, previous: null, results: [CARD] });
     renderPage();
 
-    const form = await screen.findByRole("form", { name: "Adicionar card" });
-    const listHeading = screen.getByRole("heading", { name: "Lista" });
+    const form = await screen.findByRole("form", { name: "Add card" });
+    const listHeading = screen.getByRole("heading", { name: "List" });
 
     expect(form.compareDocumentPosition(listHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  test("navega entre páginas de 10 cards", async () => {
+  test("paginates in pages of 10 cards", async () => {
     const user = userEvent.setup();
     const secondCard = { ...CARD, id: "card-11", front: "database" };
     fetchCardsByDeck.mockImplementation((_deckId, page = 1) => Promise.resolve(
@@ -93,17 +93,17 @@ describe("cards do deck", () => {
     renderPage();
 
     expect(await screen.findByText("11 cards")).toBeInTheDocument();
-    expect(screen.getByText("Página 1 de 2")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Anterior" })).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: "Próxima" }));
+    expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Next" }));
 
     expect(await screen.findByRole("heading", { name: "database" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "network" })).not.toBeInTheDocument();
     expect(fetchCardsByDeck).toHaveBeenLastCalledWith("deck-1", 2);
-    expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
+    expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
   });
 
-  test("cria um card com os nomes novos e o associa ao deck", async () => {
+  test("creates a card with the new field names and links it to the deck", async () => {
     const user = userEvent.setup();
     const createdCard = { ...CARD, id: "card-2", front: "database" };
     fetchCardsByDeck
@@ -112,28 +112,28 @@ describe("cards do deck", () => {
     createCard.mockResolvedValue(createdCard);
     renderPage();
 
-    await screen.findByRole("heading", { name: "Cards de Inglês técnico" });
-    await user.type(screen.getByLabelText("Frente"), "database");
-    await user.type(screen.getByLabelText("Verso"), "banco de dados");
-    await user.type(screen.getByLabelText("Descrição da frente"), "The database is available.");
-    await user.type(screen.getByLabelText("Descrição do verso"), "O banco de dados está disponível.");
-    await user.type(screen.getByLabelText("Tags"), "backend, dados");
-    await user.click(screen.getByRole("button", { name: "Adicionar card" }));
+    await screen.findByRole("heading", { name: "Cards in Technical English" });
+    await user.type(screen.getByLabelText("Front"), "database");
+    await user.type(screen.getByLabelText("Back"), "a place to store data");
+    await user.type(screen.getByLabelText("Front description"), "The database is available.");
+    await user.type(screen.getByLabelText("Back description"), "The database is up and running.");
+    await user.type(screen.getByLabelText("Tags"), "backend, data");
+    await user.click(screen.getByRole("button", { name: "Add card" }));
 
     await waitFor(() => {
       expect(createCard).toHaveBeenCalledWith({
         front: "database",
-        back: "banco de dados",
+        back: "a place to store data",
         front_description: "The database is available.",
-        back_description: "O banco de dados está disponível.",
-        tags: ["backend", "dados"],
+        back_description: "The database is up and running.",
+        tags: ["backend", "data"],
         deck_id: "deck-1",
       });
     });
     expect(await screen.findByRole("heading", { name: "database" })).toBeInTheDocument();
   });
 
-  test("volta para a página anterior ao excluir o único card da última página", async () => {
+  test("goes back a page after deleting the only card on the last page", async () => {
     const user = userEvent.setup();
     const lastCard = { ...CARD, id: "card-11", front: "database" };
     let deleted = false;
@@ -149,47 +149,47 @@ describe("cards do deck", () => {
     });
     renderPage();
 
-    await user.click(await screen.findByRole("button", { name: "Próxima" }));
-    await user.click(await screen.findByRole("button", { name: "Excluir card database" }));
-    await user.click(within(screen.getByRole("dialog", { name: "Excluir card" })).getByRole(
+    await user.click(await screen.findByRole("button", { name: "Next" }));
+    await user.click(await screen.findByRole("button", { name: "Delete card database" }));
+    await user.click(within(screen.getByRole("dialog", { name: "Delete card" })).getByRole(
       "button",
-      { name: "Confirmar exclusão" },
+      { name: "Confirm deletion" },
     ));
 
-    expect(await screen.findByText("Página 1 de 1")).toBeInTheDocument();
+    expect(await screen.findByText("Page 1 of 1")).toBeInTheDocument();
     expect(fetchCardsByDeck).toHaveBeenLastCalledWith("deck-1", 1);
   });
 
-  test("edita e exclui um card inline", async () => {
+  test("edits and deletes a card inline", async () => {
     const user = userEvent.setup();
     fetchCardsByDeck
       .mockResolvedValueOnce({ count: 1, next: null, previous: null, results: [CARD] })
       .mockResolvedValue({ count: 0, next: null, previous: null, results: [] });
-    updateCard.mockResolvedValue({ ...CARD, back: "rede de computadores" });
+    updateCard.mockResolvedValue({ ...CARD, back: "computer network" });
     deleteCard.mockResolvedValue(null);
     renderPage();
 
-    await user.click(await screen.findByRole("button", { name: "Editar card network" }));
-    const editForm = screen.getByRole("form", { name: "Editar card network" });
-    const back = within(editForm).getByLabelText("Verso");
+    await user.click(await screen.findByRole("button", { name: "Edit card network" }));
+    const editForm = screen.getByRole("form", { name: "Edit card network" });
+    const back = within(editForm).getByLabelText("Back");
     await user.clear(back);
-    await user.type(back, "rede de computadores");
-    await user.click(within(editForm).getByRole("button", { name: "Salvar card" }));
+    await user.type(back, "computer network");
+    await user.click(within(editForm).getByRole("button", { name: "Save card" }));
 
     await waitFor(() => {
       expect(updateCard).toHaveBeenCalledWith(
         "card-1",
-        expect.objectContaining({ back: "rede de computadores" }),
+        expect.objectContaining({ back: "computer network" }),
       );
     });
-    expect(await screen.findByText("rede de computadores")).toBeInTheDocument();
+    expect(await screen.findByText("computer network")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Excluir card network" }));
-    const dialog = screen.getByRole("dialog", { name: "Excluir card" });
-    await user.click(within(dialog).getByRole("button", { name: "Confirmar exclusão" }));
+    await user.click(screen.getByRole("button", { name: "Delete card network" }));
+    const dialog = screen.getByRole("dialog", { name: "Delete card" });
+    await user.click(within(dialog).getByRole("button", { name: "Confirm deletion" }));
 
     await waitFor(() => expect(deleteCard).toHaveBeenCalledWith("card-1"));
     expect(screen.queryByRole("heading", { name: "network" })).not.toBeInTheDocument();
-    expect(screen.getByText("Este deck ainda não tem cards.")).toBeInTheDocument();
+    expect(screen.getByText("This deck has no cards yet.")).toBeInTheDocument();
   });
 });

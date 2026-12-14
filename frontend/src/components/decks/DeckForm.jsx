@@ -39,7 +39,7 @@ export default function DeckForm({ initialDeck = null, onSubmit, submitLabel }) 
       })
       .catch((error) => {
         if (!cancelled) {
-          setCategoryError(errorMessage(error, "Não foi possível carregar as categorias."));
+          setCategoryError(errorMessage(error, "Could not load categories."));
         }
       })
       .finally(() => {
@@ -68,7 +68,7 @@ export default function DeckForm({ initialDeck = null, onSubmit, submitLabel }) 
       setForm((current) => ({ ...current, category_id: category.id }));
       setNewCategoryName("");
     } catch (error) {
-      setCategoryError(errorMessage(error, "Não foi possível criar a categoria."));
+      setCategoryError(errorMessage(error, "Could not create the category."));
     } finally {
       setCreatingCategory(false);
     }
@@ -92,7 +92,7 @@ export default function DeckForm({ initialDeck = null, onSubmit, submitLabel }) 
         daily_review_goal: dailyGoal,
       });
     } catch (error) {
-      setSubmitError(errorMessage(error, "Não foi possível salvar o deck."));
+      setSubmitError(errorMessage(error, "Could not save the deck."));
     } finally {
       setSubmitting(false);
     }
@@ -101,7 +101,7 @@ export default function DeckForm({ initialDeck = null, onSubmit, submitLabel }) 
   return (
     <form className="deck-form" onSubmit={handleSubmit}>
       <Input
-        label="Título"
+        label="Title"
         name="title"
         value={form.title}
         onChange={updateField}
@@ -110,14 +110,14 @@ export default function DeckForm({ initialDeck = null, onSubmit, submitLabel }) 
       />
       <Input
         as="textarea"
-        label="Descrição"
+        label="Description"
         name="description"
         value={form.description}
         onChange={updateField}
       />
 
       <label className="ui-input">
-        <span className="ui-input__label">Categoria</span>
+        <span className="ui-input__label">Category</span>
         <select
           className="ui-input__field"
           name="category_id"
@@ -125,18 +125,18 @@ export default function DeckForm({ initialDeck = null, onSubmit, submitLabel }) 
           onChange={updateField}
           disabled={categoriesLoading}
         >
-          <option value="">Sem categoria</option>
+          <option value="">No category</option>
           {categories.map((category) => (
             <option key={category.id} value={category.id}>{category.name}</option>
           ))}
-          <option value={NEW_CATEGORY_VALUE}>+ Nova categoria</option>
+          <option value={NEW_CATEGORY_VALUE}>+ New category</option>
         </select>
       </label>
 
       {form.category_id === NEW_CATEGORY_VALUE && (
         <div className="deck-form__new-category">
           <Input
-            label="Nome da nova categoria"
+            label="New category name"
             value={newCategoryName}
             onChange={(event) => setNewCategoryName(event.target.value)}
             maxLength={200}
@@ -147,7 +147,7 @@ export default function DeckForm({ initialDeck = null, onSubmit, submitLabel }) 
             onClick={handleCreateCategory}
             disabled={creatingCategory || !newCategoryName.trim()}
           >
-            {creatingCategory ? "Criando…" : "Criar categoria"}
+            {creatingCategory ? "Creating…" : "Create category"}
           </Button>
         </div>
       )}
@@ -155,7 +155,7 @@ export default function DeckForm({ initialDeck = null, onSubmit, submitLabel }) 
       {categoryError && <p className="deck-form__error" role="alert">{categoryError}</p>}
 
       <Input
-        label="Meta diária de revisões"
+        label="Daily review goal"
         name="daily_review_goal"
         type="number"
         min="1"
@@ -170,7 +170,7 @@ export default function DeckForm({ initialDeck = null, onSubmit, submitLabel }) 
           type="submit"
           disabled={submitting || form.category_id === NEW_CATEGORY_VALUE}
         >
-          {submitting ? "Salvando…" : submitLabel}
+          {submitting ? "Saving…" : submitLabel}
         </Button>
       </div>
     </form>

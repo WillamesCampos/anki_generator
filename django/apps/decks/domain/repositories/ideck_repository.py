@@ -1,10 +1,9 @@
 """
-Interface IDeckRepository - Define operações de persistência para Decks
+IDeckRepository interface - persistence operations for Decks
 
-Toda operação de leitura/escrita que localiza um deck por ID ou por outro
-filtro exige `owner_id` como parâmetro obrigatório, embutido diretamente no
-filtro da consulta (ver D1 em
-openspec/changes/sprint-2-decks-cards/design.md).
+Every read/write that locates a deck by ID or any other filter requires
+`owner_id` as a mandatory parameter, embedded directly in the query
+filter (see the "Architecture decisions" section in PRD.md).
 """
 
 import uuid
@@ -15,11 +14,11 @@ from ..entities.deck import Deck
 
 
 class IDeckRepository(ABC):
-    """Interface para repositório de Decks."""
+    """Deck repository interface."""
 
     @abstractmethod
     def save(self, deck: Deck) -> Deck:
-        """Salva um deck (owner_id já vem embutido na entidade)."""
+        """Save a deck (owner_id is already embedded in the entity)."""
         pass
 
     @abstractmethod
@@ -36,17 +35,17 @@ class IDeckRepository(ABC):
 
     @abstractmethod
     def update(self, deck: Deck) -> Deck:
-        """Atualiza um deck (filtro embute `_id` + `deck.owner_id`)."""
+        """Update a deck (the filter embeds `_id` + `deck.owner_id`)."""
         pass
 
     @abstractmethod
     def delete(self, deck_id: uuid.UUID, owner_id: str) -> bool:
-        """Soft delete (Sprint 6) — marca `deleted_at`, cascateia pros cards do deck."""
+        """Soft delete — sets `deleted_at` and cascades to the deck's cards."""
         pass
 
     @abstractmethod
     def unlink_category(self, category_id: uuid.UUID, owner_id: str) -> int:
-        """Zera `category_id` em todo deck que referencia essa categoria (Sprint 6, D6)."""
+        """Clear `category_id` on every deck referencing this category."""
         pass
 
     @abstractmethod
@@ -63,5 +62,5 @@ class IDeckRepository(ABC):
 
     @abstractmethod
     def purge_soft_deleted(self, older_than: datetime) -> int:
-        """Remove fisicamente decks com `deleted_at` anterior a `older_than` (Sprint 6, purge job)."""
+        """Physically remove decks whose `deleted_at` is older than `older_than` (purge job)."""
         pass

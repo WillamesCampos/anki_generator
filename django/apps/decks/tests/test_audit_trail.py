@@ -1,8 +1,7 @@
 """
-`created_by`/`updated_by` em Deck/Card/Category/CardReview (Sprint 5,
-`auditoria-entidades-mongo`) — preenchidos pelos serializers a partir da
-request autenticada, nunca aceitos como input do cliente. Ver
-openspec/changes/sprint-5-fundacoes-transversais/specs/mongo-entity-audit-trail/spec.md.
+`created_by`/`updated_by` on Deck/Card/Category/CardReview — filled by the
+serializers from the authenticated request, never accepted as client
+input.
 """
 
 import pytest
@@ -60,7 +59,7 @@ def test_deck_update_refreshes_updated_by_keeps_created_by(client_a, owner_a):
 @pytest.mark.django_db
 def test_category_create_sets_created_by(client_a, owner_a):
     response = client_a.post(
-        "/api/v1/categories/", {"name": "Programação"}, format="json"
+        "/api/v1/categories/", {"name": "Programming"}, format="json"
     )
     category_id = response.data["id"]
 
@@ -73,7 +72,7 @@ def test_category_create_sets_created_by(client_a, owner_a):
 @pytest.mark.django_db
 def test_card_create_sets_created_by(client_a, owner_a):
     deck_response = client_a.post(
-        "/api/v1/decks/", {"title": "Deck de Cards"}, format="json"
+        "/api/v1/decks/", {"title": "Cards Deck"}, format="json"
     )
     deck_id = deck_response.data["id"]
 
@@ -81,9 +80,9 @@ def test_card_create_sets_created_by(client_a, owner_a):
         "/api/v1/cards/",
         {
             "front": "network",
-            "back": "rede",
+            "back": "computer network",
             "front_description": "The network is down today.",
-            "back_description": "A rede esta fora do ar hoje.",
+            "back_description": "The network is down today.",
             "deck_id": deck_id,
         },
         format="json",
@@ -99,7 +98,7 @@ def test_card_create_sets_created_by(client_a, owner_a):
 @pytest.mark.django_db
 def test_card_update_refreshes_updated_by(client_a, owner_a):
     deck_response = client_a.post(
-        "/api/v1/decks/", {"title": "Deck de Cards"}, format="json"
+        "/api/v1/decks/", {"title": "Cards Deck"}, format="json"
     )
     deck_id = deck_response.data["id"]
 
@@ -107,9 +106,9 @@ def test_card_update_refreshes_updated_by(client_a, owner_a):
         "/api/v1/cards/",
         {
             "front": "network",
-            "back": "rede",
+            "back": "computer network",
             "front_description": "The network is down today.",
-            "back_description": "A rede esta fora do ar hoje.",
+            "back_description": "The network is down today.",
             "deck_id": deck_id,
         },
         format="json",
@@ -127,7 +126,7 @@ def test_card_update_refreshes_updated_by(client_a, owner_a):
 @pytest.mark.django_db
 def test_card_review_sets_created_by_and_updated_by(client_a, owner_a):
     deck_response = client_a.post(
-        "/api/v1/decks/", {"title": "Deck de Revisão"}, format="json"
+        "/api/v1/decks/", {"title": "Review Deck"}, format="json"
     )
     deck_id = deck_response.data["id"]
 
@@ -135,9 +134,9 @@ def test_card_review_sets_created_by_and_updated_by(client_a, owner_a):
         "/api/v1/cards/",
         {
             "front": "network",
-            "back": "rede",
+            "back": "computer network",
             "front_description": "The network is down today.",
-            "back_description": "A rede esta fora do ar hoje.",
+            "back_description": "The network is down today.",
             "deck_id": deck_id,
         },
         format="json",

@@ -1,8 +1,7 @@
 """
-URLs raiz do projeto.
+Project root URLs.
 
-`<regra_obrigatoria id="versionamento-url">`: todas as rotas de API DEVEM ser
-versionadas (`/api/v1/...`).
+Every API route is versioned (`/api/v1/...`).
 """
 
 from django.contrib import admin

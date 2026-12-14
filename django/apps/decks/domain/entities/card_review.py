@@ -1,12 +1,11 @@
 """
-Entidade CardReview - Um evento de revisão de um card (Sprint 2, PRD 2.3).
+CardReview entity - a single card review event.
 
-Granularidade de um evento por revisão (não uma "sessão" agregada) — mesma
-granularidade que o Anki real usa internamente (tabela `revlog`). É uma
-entidade própria, deliberadamente distinta de `GenerationSession` (que
-representa um job de geração de cards via IA, do protótipo antigo, e
-continua inalterada). Ver D5 em
-openspec/changes/sprint-2-decks-cards/design.md.
+One event per review (not an aggregated "session") — the same granularity
+real Anki uses internally (its `revlog` table). It is a separate entity,
+deliberately distinct from `GenerationSession` (which represents an AI
+card-generation job from the earlier prototype and is unchanged). See the
+"Architecture decisions" section in PRD.md.
 """
 
 import uuid
@@ -21,8 +20,8 @@ VALID_RATINGS = {"again", "hard", "good", "easy"}
 @dataclass
 class CardReview:
     """
-    Entidade CardReview representa um único evento de revisão de um card,
-    junto com o resultado do agendamento FSRS após essa revisão.
+    A CardReview is a single review event of a card, together with the
+    FSRS scheduling result after that review.
     """
 
     card_id: uuid.UUID
@@ -32,23 +31,22 @@ class CardReview:
     id: uuid.UUID = field(default_factory=uuid.uuid4)
     reviewed_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
-    # Snapshot do agendamento do Card logo após esta revisão (ver
+    # Snapshot of the Card's scheduling right after this review (see
     # domain/services/scheduling_service.py)
     stability_after: Optional[float] = None
     difficulty_after: Optional[float] = None
     due_at_after: Optional[datetime] = None
 
-    # Denormalizado a partir de Card.deck_id no momento da revisão — evita
-    # a SPA precisar de um GET /cards/{id}/ só pra descobrir o deck (Sprint 3:
-    # "último deck estudado" virou 2 requests em cadeia, o suficiente pra
-    # reduzir chamadas sob o double-effect do StrictMode em
-    # dev). deck_id é uma referência estável (nunca muda), diferente de um
-    # título/nome de deck — por isso é seguro denormalizar isso e só isso,
-    # sem risco de ficar desatualizado se o deck for renomeado depois.
+    # Denormalized from Card.deck_id at review time — saves the SPA a
+    # GET /cards/{id}/ just to find the deck (the home page's "last studied
+    # deck" would otherwise need 2 chained requests, doubled by StrictMode in
+    # dev). deck_id is a stable reference (it never changes), unlike a deck
+    # title/name — so denormalizing this, and only this, is safe and never
+    # goes stale if the deck is renamed later.
     deck_id: Optional[uuid.UUID] = None
 
-    # Auditoria (Sprint 5) — CardReview é imutável (nunca é atualizada, só
-    # criada), então updated_by sempre reflete o mesmo autor de created_by.
+    # Audit — CardReview is immutable (only ever created, never updated), so
+    # updated_by always matches created_by.
     created_by: Optional[str] = None
     updated_by: Optional[str] = None
 

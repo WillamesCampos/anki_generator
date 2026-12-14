@@ -1,10 +1,10 @@
 """
-Fixtures dos testes do `document-generator` (Sprint 5, JWT de serviço).
+Fixtures for the `document-generator` tests (service JWT).
 
-`get_settings()` é `@lru_cache` (`app/config.py`) — sem limpar o cache entre
-testes, o primeiro valor de `SERVICE_JWT_KEYS` lido "gruda" nos testes
-seguintes mesmo mudando a env var. `_clear_settings_cache` garante que cada
-teste enxerga o `.env`/env var atual.
+`get_settings()` is `@lru_cache`d (`app/config.py`) — without clearing the
+cache between tests, the first `SERVICE_JWT_KEYS` value read "sticks" to later
+tests even if the env var changes. `_clear_settings_cache` makes sure each test
+sees the current `.env`/env var.
 """
 
 import time
@@ -30,7 +30,7 @@ def _clear_settings_cache():
 
 @pytest.fixture
 def configured_keys(monkeypatch):
-    """`document-generator` configurado pra aceitar `SIGNING_KID`/`SIGNING_SECRET`."""
+    """`document-generator` configured to accept `SIGNING_KID`/`SIGNING_SECRET`."""
     monkeypatch.setenv("SERVICE_JWT_KEYS", f'{{"{SIGNING_KID}": "{SIGNING_SECRET}"}}')
     get_settings.cache_clear()
 
@@ -41,8 +41,8 @@ def client(configured_keys) -> TestClient:
 
 
 class FakeTTS:
-    """Substitui o gTTS (chamada de rede ao Google) nos testes — grava um
-    arquivo pequeno e registra cada texto pedido em `FakeTTS.calls`."""
+    """Replaces gTTS (a network call to Google) in tests — writes a small file
+    and records each requested text in `FakeTTS.calls`."""
 
     calls: list[str] = []
 
@@ -57,7 +57,7 @@ class FakeTTS:
 
 @pytest.fixture(autouse=True)
 def tts_calls(monkeypatch):
-    """Nenhum teste chama o gTTS de verdade; devolve a lista de textos pedidos."""
+    """No test calls the real gTTS; returns the list of requested texts."""
     FakeTTS.calls = []
     monkeypatch.setattr("app.generator.gTTS", FakeTTS)
     return FakeTTS.calls
@@ -65,8 +65,8 @@ def tts_calls(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def audio_dir(monkeypatch, tmp_path):
-    """Diretório de saída isolado por teste (o padrão `/data/anki_audio` só
-    existe dentro do container)."""
+    """Isolated output directory per test (the default `/data/anki_audio` only
+    exists inside the container)."""
     path = tmp_path / "anki_audio"
     monkeypatch.setenv("AUDIO_OUTPUT_DIR", str(path))
     get_settings.cache_clear()
@@ -94,14 +94,14 @@ def make_service_token(
 
 EXPORT_PAYLOAD = {
     "deck_id": "0b0f0b1e-6f6d-4d8e-9c47-2f1f5f0a1111",
-    "deck_title": "Deck de teste",
+    "deck_title": "Test deck",
     "cards": [
         {
             "id": "c1a1c1a1-0000-4000-8000-000000000001",
             "front": "hello",
-            "back": "olá",
+            "back": "a friendly greeting",
             "front_description": "Hello, how are you?",
-            "back_description": "Olá, como vai você?",
+            "back_description": "A friendly way to start a conversation.",
         }
     ],
 }

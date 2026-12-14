@@ -19,9 +19,9 @@ def _save_card(owner_id, deck_id, front="network"):
     return CardRepository().save(
         Card(
             front=Word(front),
-            back=Translation("rede"),
+            back=Translation("computer network"),
             front_description="The network is stable today.",
-            back_description="A rede está estável durante o dia.",
+            back_description="The network is stable during the day.",
             owner_id=owner_id,
             deck_id=deck_id,
         )
@@ -45,7 +45,7 @@ def test_deck_statistics_return_all_time_rating_distribution(client_a, owner_a):
     owner_id = str(owner_a.id)
     deck = DeckRepository().save(
         Deck(
-            title="Deck com histórico",
+            title="Deck with history",
             owner_id=owner_id,
             daily_review_goal=8,
         )
@@ -75,7 +75,7 @@ def test_deck_statistics_return_all_time_rating_distribution(client_a, owner_a):
 def test_deck_statistics_are_zeroed_without_reviews(client_a, owner_a):
     deck = DeckRepository().save(
         Deck(
-            title="Deck sem histórico",
+            title="Deck without history",
             owner_id=str(owner_a.id),
         )
     )

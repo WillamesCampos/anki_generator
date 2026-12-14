@@ -1,14 +1,14 @@
 """
-Domínio - Camada de Regras de Negócio
+Domain - Business Rules Layer
 
-Esta é a camada mais importante do DDD, onde ficam todas as regras de negócio.
-Ela é independente de detalhes técnicos como banco de dados, APIs, etc.
+This is the most important DDD layer: it holds all business rules.
+It is independent of technical details such as databases, APIs, etc.
 
 Estrutura:
-- entities/: Entidades com identidade única
-- value_objects/: Objetos de valor imutáveis
-- repositories/: Interfaces para acesso a dados
-- services/: Serviços de domínio para regras complexas
+- entities/: Entities with a unique identity
+- value_objects/: Immutable value objects
+- repositories/: Data-access interfaces
+- services/: Domain services for complex rules
 """
 
 from .entities import Card, Deck, GenerationSession, GenerationStatus

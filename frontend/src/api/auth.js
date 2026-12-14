@@ -1,11 +1,10 @@
 import { apiFetch, clearTokens, getRefreshToken, setTokens } from "./client";
 
-// Resposta confirmada inspecionando dj-rest-auth 7.2.0 (JWTSerializer)
-// instalado no projeto: {"access": ..., "refresh": ..., "user": {...}}.
+// Response shape confirmed against the installed dj-rest-auth 7.2.0
+// (JWTSerializer): {"access": ..., "refresh": ..., "user": {...}}.
 //
-// Só login — cadastro (registro de conta nova) e vínculo com conta Google
-// pelo mesmo e-mail ainda estão no backlog de refinamento (PRD.md, 7.1),
-// pendentes de decisão sobre verificação de e-mail/EMAIL_BACKEND.
+// Login only — sign-up and linking a Google account with the same e-mail
+// are in the PRD backlog, pending the e-mail verification decision.
 export async function loginWithPassword(email, password) {
   const data = await apiFetch("/auth/login/", {
     method: "POST",
@@ -24,8 +23,9 @@ export async function loginWithGoogle(googleAccessToken) {
   return data.user;
 }
 
-// Sempre resolve (o backend responde 200 mesmo pra e-mail inexistente — não
-// revela se a conta existe, ver apps/accounts/tests/test_password_reset.py).
+// Always resolves (the backend returns 200 even for unknown e-mails, so it
+// never reveals whether an account exists — see
+// apps/accounts/tests/test_password_reset.py).
 export function requestPasswordReset(email) {
   return apiFetch("/auth/password/reset/", {
     method: "POST",
@@ -33,8 +33,8 @@ export function requestPasswordReset(email) {
   });
 }
 
-// `uid`/`token` vêm da query string do link recebido por e-mail (ver
-// apps/accounts/serializers.py — url_generator customizado).
+// `uid`/`token` come from the query string of the e-mailed link (see
+// apps/accounts/serializers.py — custom url_generator).
 export function confirmPasswordReset({ uid, token, newPassword1, newPassword2 }) {
   return apiFetch("/auth/password/reset/confirm/", {
     method: "POST",

@@ -2,7 +2,7 @@ import Button from "./Button";
 import Card from "./Card";
 import "./ConfirmDialog.css";
 
-const RETENTION_WARNING = "Após a confirmação, o item ficará retido por 7 dias antes da remoção permanente.";
+const RETENTION_WARNING = "After confirmation, the item is kept for 7 days before permanent removal.";
 
 export default function ConfirmDialog({ open, title, message, onConfirm, onCancel, loading = false }) {
   if (!open) return null;
@@ -15,10 +15,10 @@ export default function ConfirmDialog({ open, title, message, onConfirm, onCance
           <p className="confirm-dialog__warning">{RETENTION_WARNING}</p>
           <div className="confirm-dialog__actions">
             <Button variant="secondary" onClick={onCancel} disabled={loading}>
-              Cancelar
+              Cancel
             </Button>
             <Button onClick={onConfirm} disabled={loading}>
-              {loading ? "Excluindo…" : "Confirmar exclusão"}
+              {loading ? "Deleting…" : "Confirm deletion"}
             </Button>
           </div>
         </Card>

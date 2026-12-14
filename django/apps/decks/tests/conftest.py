@@ -1,7 +1,7 @@
 """
-Fixtures dos testes de decks/cards (Sprint 2). Requerem MongoDB real
-rodando (`docker compose up -d mongo`) — mesma convenção da Sprint 1
-(Postgres/Redis reais, nunca mockados).
+Deck/card test fixtures. They require a real MongoDB running
+(`docker compose up -d mongo`) — the same convention as the rest of the
+suite (real Postgres/Redis, never mocked).
 """
 
 import boto3
@@ -31,18 +31,18 @@ def _clear_collections():
 
 
 def read_raw_document(collection_name: str, entity_id):
-    """Lê um documento direto do Mongo, ignorando qualquer filtro de domínio
-    (ex.: `base_filter`/soft delete) — usado pra confirmar que um soft
-    delete gravou `deleted_at` sem depender do próprio filtro que o esconde
-    das leituras normais."""
+    """Read a document straight from Mongo, bypassing any domain filter
+    (e.g. `base_filter`/soft delete) — used to confirm a soft delete wrote
+    `deleted_at` without relying on the very filter that hides it from
+    normal reads."""
     manager = ensure_mongodb_connection()
     collection = manager.get_collection(collection_name)
     return collection.find_one({"_id": uuid_to_object_id(entity_id)})
 
 
 def backdate_deleted_at(collection_name: str, entity_id, when):
-    """Força `deleted_at` pra uma data no passado — simula "já passou da
-    janela de retenção de 7 dias" sem precisar esperar 7 dias de verdade."""
+    """Force `deleted_at` into the past — simulates "past the 7-day
+    retention window" without actually waiting 7 days."""
     manager = ensure_mongodb_connection()
     collection = manager.get_collection(collection_name)
     collection.update_one(
@@ -52,7 +52,7 @@ def backdate_deleted_at(collection_name: str, entity_id, when):
 
 @pytest.fixture(autouse=True)
 def _clean_mongo():
-    """Mongo não faz parte da transação de teste do Django — limpa manualmente."""
+    """Mongo is not part of Django's test transaction — clean it up by hand."""
     _clear_collections()
     yield
     _clear_collections()
@@ -60,7 +60,7 @@ def _clean_mongo():
 
 @pytest.fixture(autouse=True)
 def _clear_cache():
-    """Evita que o throttle de um teste vaze pro próximo (cache Redis compartilhado)."""
+    """Keep one test's throttle state from leaking into the next (shared Redis cache)."""
     from django.core.cache import cache
 
     cache.clear()
@@ -104,10 +104,9 @@ EXPORT_TEST_BUCKET = "anki-exports-test"
 
 @pytest.fixture
 def s3_bucket(monkeypatch, settings):
-    """S3 falso em processo (`moto`, Sprint 11 tarefa 1.6): bucket privado
-    criado, credenciais falsas — nenhum teste toca a AWS de verdade nem
-    precisa de credencial no CI. Devolve um client boto3 apontando pro mock,
-    pra os testes inspecionarem o que foi gravado."""
+    """In-process fake S3 (`moto`): a private bucket and fake credentials — no
+    test touches real AWS or needs credentials in CI. Returns a boto3 client
+    pointing at the mock so tests can inspect what was written."""
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
     monkeypatch.setenv("AWS_SESSION_TOKEN", "testing")

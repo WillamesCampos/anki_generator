@@ -29,8 +29,8 @@ export default [
       ...react.configs['jsx-runtime'].rules,
       ...reactHooks.configs.recommended.rules,
       'react/jsx-no-target-blank': 'off',
-      // Projeto não usa PropTypes nem TypeScript nesta sprint — regra
-      // desligada em vez de boilerplate de PropTypes em todo componente.
+      // The project uses neither PropTypes nor TypeScript yet — rule
+      // disabled instead of adding PropTypes boilerplate to every component.
       'react/prop-types': 'off',
       'react-refresh/only-export-components': [
         'warn',

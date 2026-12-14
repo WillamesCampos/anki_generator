@@ -7,10 +7,9 @@ import Input from "../components/ui/Input";
 import useAuth from "../context/useAuth";
 import "./LoginPage.css";
 
-// Client ID (público) do mesmo projeto OAuth cujo Client ID/Secret já são
-// esperados em django/.env (GOOGLE_OAUTH_CLIENT_ID/SECRET) — ver
-// frontend/.env.example. Ainda não configurado com credenciais reais (ver
-// PRD Sprint 3, tarefa 3.7): o botão fica desabilitado até existir.
+// Public Client ID of the same OAuth project whose Client ID/Secret go in
+// django/.env (GOOGLE_OAUTH_CLIENT_ID/SECRET) — see frontend/.env.example.
+// Without it, the Google button is replaced by a configuration hint.
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
 export default function LoginPage() {
@@ -26,10 +25,10 @@ export default function LoginPage() {
   useEffect(() => {
     if (!GOOGLE_CLIENT_ID || !window.google?.accounts?.oauth2) return;
 
-    // Fluxo de OAuth2 "token client" (access_token), não o botão de "Sign
-    // In" mais novo do Google Identity Services (que devolve um ID token/JWT)
-    // — o backend (GoogleOAuth2Adapter/OAuth2Client do allauth, ver
-    // apps/accounts/views.py) espera um access_token OAuth2 de verdade.
+    // OAuth2 "token client" flow (access_token), not the newer Google
+    // Identity Services "Sign In" button (which returns an ID token/JWT) —
+    // the backend (allauth's GoogleOAuth2Adapter/OAuth2Client, see
+    // apps/accounts/views.py) expects a real OAuth2 access_token.
     tokenClientRef.current = window.google.accounts.oauth2.initTokenClient({
       client_id: GOOGLE_CLIENT_ID,
       scope: "openid email profile",
@@ -44,7 +43,7 @@ export default function LoginPage() {
 
   function handleGoogleLogin() {
     if (!tokenClientRef.current) {
-      console.error("Google Identity Services não carregou (VITE_GOOGLE_CLIENT_ID ausente ou script bloqueado).");
+      console.error("Google Identity Services did not load (VITE_GOOGLE_CLIENT_ID missing or script blocked).");
       return;
     }
     tokenClientRef.current.requestAccessToken();
@@ -59,7 +58,7 @@ export default function LoginPage() {
       markAuthenticated();
       navigate("/", { replace: true });
     } catch {
-      setError("E-mail ou senha incorretos.");
+      setError("Incorrect e-mail or password.");
     } finally {
       setSubmitting(false);
     }
@@ -78,28 +77,28 @@ export default function LoginPage() {
           required
         />
         <Input
-          label="Senha"
+          label="Password"
           type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           required
         />
         {error && <p className="login-page__error">{error}</p>}
-        <Button type="submit">{submitting ? "Entrando…" : "Entrar"}</Button>
-        <Link to="/esqueci-minha-senha" className="login-page__divider">
-          Esqueci minha senha
+        <Button type="submit">{submitting ? "Signing in…" : "Sign in"}</Button>
+        <Link to="/forgot-password" className="login-page__divider">
+          Forgot my password
         </Link>
       </form>
 
-      <div className="login-page__divider">ou</div>
+      <div className="login-page__divider">or</div>
 
       {GOOGLE_CLIENT_ID ? (
         <Button onClick={handleGoogleLogin} variant="secondary">
-          Entrar com Google
+          Sign in with Google
         </Button>
       ) : (
         <p className="login-page__google-message">
-          Login com Google ainda não configurado (<code>VITE_GOOGLE_CLIENT_ID</code> vazio). Veja{" "}
+          Google login is not configured yet (<code>VITE_GOOGLE_CLIENT_ID</code> is empty). See{" "}
           <code>frontend/README.md</code>.
         </p>
       )}

@@ -1,8 +1,8 @@
-"""Endpoints de exportação (Sprint 11, D5/D6/D7/D9): disparo assíncrono,
-cache por conteúdo, deduplicação, limites e isolamento entre tenants.
+"""Export endpoints: async trigger, content cache, deduplication, limits and
+tenant isolation.
 
-Nenhum destes testes chama o `document-generator`: o `POST` só enfileira
-(`export_deck_task.delay`, único ponto isolado — fronteira do broker)."""
+None of these tests calls `document-generator`: the `POST` only enqueues
+(`export_deck_task.delay`, the only isolated point — the broker boundary)."""
 
 from unittest.mock import patch
 
@@ -24,16 +24,16 @@ from apps.decks.infrastructure.repositories.deck_repository import DeckRepositor
 WORDS = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"]
 
 
-def make_deck(owner, title="Inglês básico", n_cards=2):
+def make_deck(owner, title="Basic English", n_cards=2):
     owner_id = str(owner.id)
     deck = DeckRepository().save(Deck(title=title, owner_id=owner_id))
     cards = [
         CardRepository().save(
             Card(
                 front=Word(WORDS[i]),
-                back=Translation(f"traducao {i}"),
+                back=Translation(f"meaning {i}"),
                 front_description=f"Description of {WORDS[i]} in a sentence.",
-                back_description=f"Descrição de {WORDS[i]} em uma frase.",
+                back_description=f"Meaning of {WORDS[i]} in a sentence.",
                 owner_id=owner_id,
                 deck_id=deck.id,
             )
@@ -81,7 +81,7 @@ def test_owner_triggers_export_and_gets_202_without_running_the_generator(
     assert response.status_code == 202
     assert response.json()["status"] == "pending"
     export_id = response.json()["export_id"]
-    generator.assert_not_called()  # nada de chamar o microsserviço na request
+    generator.assert_not_called()  # the microservice is never called inside the request
 
     expected_payload = build_export_payload(deck, cards)
     delay.assert_called_once_with(
@@ -258,7 +258,7 @@ def test_broker_failure_after_registering_releases_the_export(client_a, owner_a)
         response = client_a.post(export_url(deck))
 
     assert response.status_code == 503
-    # o conteúdo não fica travado em "pending" sem task: dá pra tentar de novo
+    # the content is not stuck in "pending" without a task: it can be retried
     with patch.object(views.export_deck_task, "delay") as retry_delay:
         again = client_a.post(export_url(deck))
     assert again.status_code == 202

@@ -1,14 +1,14 @@
 """
-Entidades do Domínio
+Domain Entities
 
-As entidades são objetos que têm identidade única e ciclo de vida.
-Elas representam os conceitos centrais do domínio e contêm as regras de negócio.
+Entities are objects with a unique identity and a lifecycle.
+They represent the core domain concepts and hold the business rules.
 
-Características das Entidades:
-- Identidade única (ID)
-- Mutáveis (podem ser alteradas)
-- Invariantes (sempre em estado válido)
-- Comportamentos específicos do domínio
+Entity characteristics:
+- Unique identity (ID)
+- Mutable (can change)
+- Invariants (always in a valid state)
+- Domain-specific behavior
 """
 
 from .card import Card

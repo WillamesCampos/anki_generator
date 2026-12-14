@@ -1,6 +1,6 @@
-"""Áudio do `.apkg` (Sprint 11, D8): nome de arquivo determinístico a partir
-do texto da frente, sem duplicar mídia nem repetir chamadas de rede ao gTTS
-pra um texto que já apareceu no mesmo deck."""
+"""`.apkg` audio: a deterministic file name from the front text, with no
+duplicate media and no repeated gTTS network calls for text that already
+appeared in the same deck."""
 
 import uuid
 

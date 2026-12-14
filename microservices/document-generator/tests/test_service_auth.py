@@ -1,8 +1,7 @@
 """
-Verificação do JWT de serviço (Sprint 5, `autenticacao-service-to-service-jwt`).
-Ver `app/auth.py` (dependency) e design.md D4 — verificação sempre local,
-sem round-trip pro Django; qualquer `kid` presente no mapa configurado é
-aceito, não só o mais recente (rotação sem downtime).
+Service JWT verification. See `app/auth.py` (dependency) — verification is
+always local, with no round-trip to Django; any `kid` in the configured map is
+accepted, not only the newest one (zero-downtime rotation).
 """
 
 from tests.conftest import (
@@ -62,8 +61,8 @@ def test_request_with_wrong_audience_is_rejected(client):
 
 
 def test_request_with_wrong_secret_is_rejected(client):
-    # Assinado com uma chave diferente da configurada para o mesmo `kid`
-    # (simula um segredo desalinhado entre os dois lados do par).
+    # Signed with a different key than the one configured for the same `kid`
+    # (simulates a secret mismatch between the two sides).
     token = make_service_token(secret="a-completely-different-secret")
 
     response = client.post(
@@ -96,8 +95,8 @@ def test_rotation_window_accepts_both_old_and_new_key(monkeypatch, client):
 def test_removed_key_is_rejected_after_rotation(monkeypatch, client):
     from app.config import get_settings
 
-    # Só a chave nova permanece configurada — simula o passo final da
-    # rotação, depois que a chave antiga foi removida dos dois lados.
+    # Only the new key remains configured — simulates the final rotation
+    # step, after the old key was removed from both sides.
     monkeypatch.setenv("SERVICE_JWT_KEYS", '{"v2": "new-signing-secret"}')
     get_settings.cache_clear()
 
@@ -123,9 +122,9 @@ def test_export_requires_deck_id_and_card_ids(client):
         "cards": [
             {
                 "front": "hello",
-                "back": "olá",
+                "back": "a friendly greeting",
                 "front_description": "Hello, how are you?",
-                "back_description": "Olá, como vai você?",
+                "back_description": "A friendly way to start a conversation.",
             }
         ],
     }

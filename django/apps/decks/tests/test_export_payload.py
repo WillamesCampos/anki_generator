@@ -1,8 +1,8 @@
-"""Payload de exportação e hash de conteúdo (Sprint 11, D7).
+"""Export payload and content hash.
 
-O hash é calculado sobre exatamente o objeto que vai pro `document-generator`
-— um builder só —, então nada exportável pode mudar sem mudar o hash, e o
-estado FSRS (que não vai no `.apkg`) nunca invalida o cache."""
+The hash is computed over exactly the object sent to `document-generator` —
+a single builder — so nothing exportable can change without changing the hash,
+and FSRS state (which is not in the `.apkg`) never invalidates the cache."""
 
 import copy
 import uuid
@@ -22,17 +22,17 @@ OWNER = "42"
 T0 = datetime(2026, 9, 1, 12, 0, tzinfo=timezone.utc)
 
 
-def make_deck(title="Inglês básico"):
+def make_deck(title="Basic English"):
     return Deck(title=title, owner_id=OWNER)
 
 
-def make_card(deck, front="hello", back="olá", minutes=0, card_id=None):
+def make_card(deck, front="hello", back="a friendly greeting", minutes=0, card_id=None):
     return Card(
         id=card_id or uuid.uuid4(),
         front=Word(front),
         back=Translation(back),
         front_description="Hello, how are you today?",
-        back_description="Olá, como você está hoje?",
+        back_description="A friendly way to start a conversation.",
         owner_id=OWNER,
         deck_id=deck.id,
         created_at=T0 + timedelta(minutes=minutes),
@@ -47,14 +47,14 @@ def test_payload_has_deck_identity_and_only_exportable_card_fields():
 
     assert payload == {
         "deck_id": str(deck.id),
-        "deck_title": "Inglês básico",
+        "deck_title": "Basic English",
         "cards": [
             {
                 "id": str(card.id),
                 "front": "hello",
-                "back": "olá",
+                "back": "a friendly greeting",
                 "front_description": "Hello, how are you today?",
-                "back_description": "Olá, como você está hoje?",
+                "back_description": "A friendly way to start a conversation.",
             }
         ],
     }
@@ -106,9 +106,9 @@ def test_editing_any_exportable_field_changes_the_hash():
 
     for attribute, new_value in [
         ("front", Word("hello there")),
-        ("back", Translation("oi")),
+        ("back", Translation("hi there")),
         ("front_description", "A different front description."),
-        ("back_description", "Uma descrição diferente do verso."),
+        ("back_description", "A different back description."),
     ]:
         edited = copy.deepcopy(card)
         setattr(edited, attribute, new_value)
@@ -123,7 +123,7 @@ def test_renaming_adding_or_removing_cards_changes_the_hash():
     extra = make_card(deck, front="bye", minutes=1)
     base = compute_content_hash(build_export_payload(deck, [card]))
 
-    renamed = make_deck("Outro título")
+    renamed = make_deck("Another title")
     renamed.id = deck.id
 
     assert compute_content_hash(build_export_payload(renamed, [card])) != base

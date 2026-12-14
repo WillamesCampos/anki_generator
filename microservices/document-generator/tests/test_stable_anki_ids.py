@@ -1,6 +1,6 @@
-"""IDs estáveis no `.apkg` (Sprint 11, D8): exportar o mesmo deck de novo,
-com conteúdo editado, precisa manter o mesmo deck/modelo/guids pro Anki
-atualizar o deck existente em vez de duplicá-lo ao reimportar."""
+"""Stable IDs in the `.apkg`: exporting the same deck again, with edited
+content, must keep the same deck/model/guids so Anki updates the existing deck
+instead of duplicating it on reimport."""
 
 import uuid
 
@@ -13,13 +13,13 @@ CARD_1 = uuid.UUID("c1a1c1a1-0000-4000-8000-000000000001")
 CARD_2 = uuid.UUID("c1a1c1a1-0000-4000-8000-000000000002")
 
 
-def make_card(card_id, front="hello", back="olá"):
+def make_card(card_id, front="hello", back="a friendly greeting"):
     return CardInput(
         id=str(card_id),
         front=front,
         back=back,
         front_description="Hello, how are you?",
-        back_description="Olá, como vai você?",
+        back_description="A friendly way to start a conversation.",
     )
 
 

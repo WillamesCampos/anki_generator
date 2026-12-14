@@ -40,7 +40,7 @@ vi.mock("react-chartjs-2", () => ({
 const LAST_DECK = {
   id: "deck-last",
   title: "Hospedagem e Transporte",
-  description: "Vocabulário de viagem",
+  description: "Travel vocabulary",
 };
 
 function renderHome() {
@@ -51,7 +51,7 @@ function renderHome() {
   );
 }
 
-describe("estatísticas da Home", () => {
+describe("home statistics", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -70,12 +70,12 @@ describe("estatísticas da Home", () => {
     });
   });
 
-  test("usa o histórico completo do último deck em vez de somar revisões de outros decks", async () => {
+  test("uses the last deck's full history instead of adding up other decks' reviews", async () => {
     renderHome();
 
     expect(await screen.findByText("Hospedagem e Transporte")).toBeInTheDocument();
     const chart = await screen.findByRole("img", {
-      name: "Distribuição das classificações da Home",
+      name: "Home rating distribution",
     });
 
     expect(fetchDeckStatistics).toHaveBeenCalledWith("deck-last");
@@ -88,52 +88,52 @@ describe("estatísticas da Home", () => {
     expect(chart).toHaveAttribute("data-y-begin-at-zero", "true");
     expect(chart).toHaveAttribute("data-tooltip-background", colors.bgDark);
 
-    const summary = screen.getByRole("list", { name: "Resumo das classificações" });
+    const summary = screen.getByRole("list", { name: "Rating summary" });
     expect(summary).toHaveAttribute("id", "home-rating-summary");
-    expect(summary).toHaveTextContent("Errou3");
-    expect(summary).toHaveTextContent("Difícil4");
-    expect(summary).toHaveTextContent("Bom3");
-    expect(summary).toHaveTextContent("Fácil2");
+    expect(summary).toHaveTextContent("Again3");
+    expect(summary).toHaveTextContent("Hard4");
+    expect(summary).toHaveTextContent("Good3");
+    expect(summary).toHaveTextContent("Easy2");
   });
 
-  test("desativa a animação do gráfico quando o usuário prefere movimento reduzido", async () => {
+  test("disables chart animation when the user prefers reduced motion", async () => {
     vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({ matches: true }));
 
     renderHome();
 
     const chart = await screen.findByRole("img", {
-      name: "Distribuição das classificações da Home",
+      name: "Home rating distribution",
     });
     expect(chart).toHaveAttribute("data-animation", "disabled");
   });
 
-  test("mantém o card do último deck quando a consulta de estatísticas falha", async () => {
+  test("keeps the last-deck card when the statistics request fails", async () => {
     fetchDeckStatistics.mockRejectedValue(new Error("offline"));
 
     renderHome();
 
     expect(await screen.findByText("Hospedagem e Transporte")).toBeInTheDocument();
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Não foi possível carregar as estatísticas do último deck.",
+      "Could not load statistics for the last deck.",
     );
   });
 
-  test("não consulta estatísticas de deck quando ainda não há revisões", async () => {
+  test("does not request deck statistics when there are no reviews yet", async () => {
     fetchReviews.mockResolvedValue({ results: [] });
 
     renderHome();
 
-    expect(await screen.findByText("Você ainda não revisou nenhum card.")).toBeInTheDocument();
+    expect(await screen.findByText("You have not reviewed any cards yet.")).toBeInTheDocument();
     await waitFor(() => expect(fetchDeckStatistics).not.toHaveBeenCalled());
   });
 });
 
-describe("caminhos até a tela de estudo", () => {
+describe("paths to the study screen", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  test("com último deck válido: botão 'Continuar estudando' aponta pro deck, e o CTA convida a trocar de deck", async () => {
+  test("with a valid last deck: 'Continue studying' points to the deck and the CTA invites switching decks", async () => {
     fetchReviews.mockResolvedValue({
       results: [
         { id: "review-1", deck_id: "deck-last", rating: "again", reviewed_at: "2026-08-31T12:00:00Z" },
@@ -146,18 +146,18 @@ describe("caminhos até a tela de estudo", () => {
 
     await screen.findByText("Hospedagem e Transporte");
 
-    const continueLink = screen.getByRole("link", { name: "Continuar estudando" });
+    const continueLink = screen.getByRole("link", { name: "Continue studying" });
     expect(continueLink).toHaveAttribute(
       "href",
-      "/decks/deck-last/estudar",
+      "/decks/deck-last/study",
     );
     expect(continueLink).toHaveClass("ui-button", "ui-button--primary");
     expect(continueLink).toHaveAttribute("data-home-action", "continue");
 
-    const ctaCopy = screen.getByText("Não é o deck que deseja estudar agora? Escolha o seu deck!");
+    const ctaCopy = screen.getByText("Not the deck you want to study now? Pick your deck!");
     expect(ctaCopy).toBeInTheDocument();
     expect(ctaCopy).toHaveClass("home-page__study-cta-copy");
-    const decksLink = screen.getByRole("link", { name: "Ver meus decks" });
+    const decksLink = screen.getByRole("link", { name: "View my decks" });
     expect(decksLink).toHaveAttribute("href", "/decks");
     expect(decksLink).toHaveClass("ui-button", "ui-button--secondary");
     expect(decksLink).toHaveAttribute("data-home-action", "decks");
@@ -166,19 +166,19 @@ describe("caminhos até a tela de estudo", () => {
     expect(eyeIcon).toHaveAttribute("focusable", "false");
   });
 
-  test("sem nenhuma revisão: sem botão 'Continuar estudando', CTA convida a escolher um deck", async () => {
+  test("with no reviews: no 'Continue studying' button, CTA invites picking a deck", async () => {
     fetchReviews.mockResolvedValue({ results: [] });
 
     renderHome();
 
-    await screen.findByText("Você ainda não revisou nenhum card.");
+    await screen.findByText("You have not reviewed any cards yet.");
 
-    expect(screen.queryByRole("link", { name: "Continuar estudando" })).not.toBeInTheDocument();
-    expect(screen.getByText("Escolha um deck pra começar a estudar!")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ver meus decks" })).toHaveAttribute("href", "/decks");
+    expect(screen.queryByRole("link", { name: "Continue studying" })).not.toBeInTheDocument();
+    expect(screen.getByText("Pick a deck to start studying!")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View my decks" })).toHaveAttribute("href", "/decks");
   });
 
-  test("deck da revisão mais recente não está mais acessível: sem botão 'Continuar estudando', CTA neutro", async () => {
+  test("most recent review's deck is no longer accessible: no 'Continue studying' button, neutral CTA", async () => {
     fetchReviews.mockResolvedValue({
       results: [
         { id: "review-1", deck_id: "deck-deleted", rating: "again", reviewed_at: "2026-08-31T12:00:00Z" },
@@ -190,32 +190,32 @@ describe("caminhos até a tela de estudo", () => {
 
     await waitFor(() => expect(fetchDeck).toHaveBeenCalledWith("deck-deleted"));
     await waitFor(() =>
-      expect(screen.queryByRole("link", { name: "Continuar estudando" })).not.toBeInTheDocument(),
+      expect(screen.queryByRole("link", { name: "Continue studying" })).not.toBeInTheDocument(),
     );
-    expect(screen.getByText("Escolha um deck pra começar a estudar!")).toBeInTheDocument();
+    expect(screen.getByText("Pick a deck to start studying!")).toBeInTheDocument();
   });
 });
 
-describe("meta de estudo da Home", () => {
+describe("home study goal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     fetchReviews.mockResolvedValue({ results: [] });
   });
 
-  test("mostra a meta inicial como progresso acessível", async () => {
+  test("shows the initial goal as accessible progress", async () => {
     renderHome();
-    await screen.findByText("Você ainda não revisou nenhum card.");
+    await screen.findByText("You have not reviewed any cards yet.");
 
-    const progress = screen.getByRole("progressbar", { name: "Progresso da meta diária" });
+    const progress = screen.getByRole("progressbar", { name: "Daily goal progress" });
     expect(progress).toHaveAttribute("aria-valuemin", "0");
     expect(progress).toHaveAttribute("aria-valuemax", "100");
     expect(progress).toHaveAttribute("aria-valuenow", "0");
-    expect(progress).toHaveAttribute("aria-valuetext", "0 de 20 cards revisados hoje");
-    expect(screen.getByText("20 cards para concluir sua meta")).toBeInTheDocument();
+    expect(progress).toHaveAttribute("aria-valuetext", "0 of 20 cards reviewed today");
+    expect(screen.getByText("20 cards left to reach your goal")).toBeInTheDocument();
     expect(screen.getByText("0%", { selector: ".home-page__goal-percent" })).toBeInTheDocument();
   });
 
-  test("calcula o progresso parcial com as revisões de hoje", async () => {
+  test("computes partial progress from today's reviews", async () => {
     const today = new Date().toISOString();
     fetchReviews.mockResolvedValue({
       results: Array.from({ length: 5 }, (_, index) => ({
@@ -230,13 +230,13 @@ describe("meta de estudo da Home", () => {
 
     renderHome();
 
-    const progress = screen.getByRole("progressbar", { name: "Progresso da meta diária" });
+    const progress = screen.getByRole("progressbar", { name: "Daily goal progress" });
     await waitFor(() => expect(progress).toHaveAttribute("aria-valuenow", "25"));
-    expect(progress).toHaveAttribute("aria-valuetext", "5 de 20 cards revisados hoje");
-    expect(screen.getByText("15 cards para concluir sua meta")).toBeInTheDocument();
+    expect(progress).toHaveAttribute("aria-valuetext", "5 of 20 cards reviewed today");
+    expect(screen.getByText("15 cards left to reach your goal")).toBeInTheDocument();
   });
 
-  test("mostra a conclusão quando a meta diária é atingida", async () => {
+  test("shows completion when the daily goal is reached", async () => {
     const today = new Date().toISOString();
     fetchReviews.mockResolvedValue({
       results: Array.from({ length: 20 }, (_, index) => ({
@@ -251,9 +251,9 @@ describe("meta de estudo da Home", () => {
 
     renderHome();
 
-    const progress = screen.getByRole("progressbar", { name: "Progresso da meta diária" });
+    const progress = screen.getByRole("progressbar", { name: "Daily goal progress" });
     await waitFor(() => expect(progress).toHaveAttribute("aria-valuenow", "100"));
-    expect(screen.getByText("Meta concluída hoje!")).toBeInTheDocument();
+    expect(screen.getByText("Goal reached today!")).toBeInTheDocument();
   });
 
 });

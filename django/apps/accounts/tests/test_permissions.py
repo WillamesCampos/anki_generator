@@ -1,10 +1,7 @@
 """
-`<regra_obrigatoria id="permissoes-django">`: autorização construída sobre os
-models nativos `Permission`/`Group`, sem sistema paralelo. Como o
-`AUTH_USER_MODEL` foi customizado nesta sprint, este teste confirma que o
-mecanismo nativo continua funcionando normalmente com o novo model de
-usuário — não é um requisito novo, é a garantia de que a troca de model não
-quebrou o que o Django já oferece.
+Authorization is built on Django's native `Permission`/`Group` models, with
+no parallel system. Since `AUTH_USER_MODEL` is customized, this confirms the
+native mechanism still works with the custom user model.
 """
 
 import pytest

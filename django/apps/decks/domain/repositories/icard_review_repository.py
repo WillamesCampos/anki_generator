@@ -1,7 +1,7 @@
 """
-Interface ICardReviewRepository - Define operações de persistência para
-CardReview (um documento por evento de revisão, ver D5 em
-openspec/changes/sprint-2-decks-cards/design.md).
+ICardReviewRepository interface - persistence operations for
+CardReview (one document per review event; see the "Architecture
+decisions" section in PRD.md).
 """
 
 import uuid
@@ -11,7 +11,7 @@ from ..entities.card_review import CardReview
 
 
 class ICardReviewRepository(ABC):
-    """Interface para repositório de CardReview."""
+    """CardReview repository interface."""
 
     @abstractmethod
     def save(self, review: CardReview) -> CardReview:
@@ -23,10 +23,10 @@ class ICardReviewRepository(ABC):
 
     @abstractmethod
     def find_by_owner(self, owner_id: str, limit: int = 100) -> List[CardReview]:
-        """Revisões do owner, mais recentes primeiro — base da Home (Sprint 3: último deck estudado, gráfico de estatísticas)."""
+        """The owner's reviews, newest first — feeds the home page (last studied deck, statistics chart)."""
         pass
 
     @abstractmethod
     def get_deck_statistics(self, owner_id: str, deck_id: uuid.UUID) -> Dict[str, Any]:
-        """Agrega a distribuição histórica e as revisões de hoje de um deck ativo."""
+        """Aggregate an active deck's historical distribution and today's reviews."""
         pass

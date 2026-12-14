@@ -44,8 +44,8 @@ vi.mock("react-chartjs-2", () => ({
 
 const DECK = {
   id: "deck-1",
-  title: "Inglês técnico",
-  description: "Vocabulário de backend",
+  title: "Technical English",
+  description: "Backend vocabulary",
   category_id: null,
   daily_review_goal: 15,
 };
@@ -61,7 +61,7 @@ function renderDetail() {
   );
 }
 
-describe("detalhe do deck", () => {
+describe("deck detail", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     fetchDeck.mockResolvedValue(DECK);
@@ -76,37 +76,37 @@ describe("detalhe do deck", () => {
     fetchCategories.mockResolvedValue({ results: [] });
   });
 
-  test("mostra os dados e somente a contagem de cards no detalhe", async () => {
+  test("shows the deck data and only the card count on the detail page", async () => {
     renderDetail();
 
-    expect(await screen.findByRole("heading", { name: "Inglês técnico" })).toBeInTheDocument();
-    expect(screen.getByText("Vocabulário de backend")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Technical English" })).toBeInTheDocument();
+    expect(screen.getByText("Backend vocabulary")).toBeInTheDocument();
     expect(await screen.findByText("0 cards")).toBeInTheDocument();
     expect(fetchCardCount).toHaveBeenCalledWith("deck-1");
-    expect(screen.queryByRole("form", { name: "Adicionar card" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("form", { name: "Add card" })).not.toBeInTheDocument();
   });
 
-  test("usa singular e oferece navegação para todos os cards", async () => {
+  test("uses the singular form and links to all cards", async () => {
     fetchCardCount.mockResolvedValue({ count: 1 });
     renderDetail();
 
     expect(await screen.findByText("1 card")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ver todos os cards" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "View all cards" })).toHaveAttribute(
       "href",
       "/decks/deck-1/cards",
     );
   });
 
-  test("mostra erro próprio quando a contagem falha", async () => {
+  test("shows its own error when the count fails", async () => {
     fetchCardCount.mockRejectedValue(new Error("offline"));
     renderDetail();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Não foi possível carregar a quantidade de cards.",
+      "Could not load the card count.",
     );
   });
 
-  test("mostra a distribuição histórica das quatro classificações do deck", async () => {
+  test("shows the deck's historical distribution across the four ratings", async () => {
     fetchDeckStatistics.mockResolvedValue({
       rating_distribution: { again: 2, hard: 3, good: 5, easy: 7 },
       reviewed_today: 1,
@@ -115,7 +115,7 @@ describe("detalhe do deck", () => {
     });
     renderDetail();
 
-    const chart = await screen.findByRole("img", { name: "Distribuição das classificações do deck" });
+    const chart = await screen.findByRole("img", { name: "Deck rating distribution" });
     expect(chart).toHaveAttribute("data-values", "2,3,5,7");
     expect(chart).toHaveAttribute("aria-describedby", "deck-rating-summary");
     expect(chart).toHaveAttribute("data-border-color", colors.textPrimary);
@@ -124,62 +124,62 @@ describe("detalhe do deck", () => {
     expect(chart).toHaveAttribute("data-y-begin-at-zero", "true");
     expect(chart).toHaveAttribute("data-tooltip-background", colors.bgDark);
 
-    const summary = screen.getByRole("list", { name: "Resumo das classificações" });
+    const summary = screen.getByRole("list", { name: "Rating summary" });
     expect(summary).toHaveAttribute("id", "deck-rating-summary");
-    expect(summary).toHaveTextContent("Errou2");
-    expect(summary).toHaveTextContent("Difícil3");
-    expect(summary).toHaveTextContent("Bom5");
-    expect(summary).toHaveTextContent("Fácil7");
+    expect(summary).toHaveTextContent("Again2");
+    expect(summary).toHaveTextContent("Hard3");
+    expect(summary).toHaveTextContent("Good5");
+    expect(summary).toHaveTextContent("Easy7");
     expect(fetchDeckStatistics).toHaveBeenCalledWith("deck-1");
   });
 
-  test("mantém o detalhe utilizável quando as estatísticas falham", async () => {
+  test("keeps the detail page usable when statistics fail", async () => {
     fetchDeckStatistics.mockRejectedValue(new Error("offline"));
     renderDetail();
 
-    expect(await screen.findByRole("heading", { name: "Inglês técnico" })).toBeInTheDocument();
-    expect(await screen.findByText("Não foi possível carregar as estatísticas do deck.")).toHaveAttribute(
+    expect(await screen.findByRole("heading", { name: "Technical English" })).toBeInTheDocument();
+    expect(await screen.findByText("Could not load the deck statistics.")).toHaveAttribute(
       "role",
       "alert",
     );
-    expect(screen.getByRole("link", { name: "Ver todos os cards" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View all cards" })).toBeInTheDocument();
   });
 
-  test("edita o deck inline e reflete os dados persistidos", async () => {
+  test("edits the deck inline and reflects the persisted data", async () => {
     const user = userEvent.setup();
-    updateDeck.mockResolvedValue({ ...DECK, title: "Inglês para APIs", daily_review_goal: 25 });
+    updateDeck.mockResolvedValue({ ...DECK, title: "English for APIs", daily_review_goal: 25 });
     renderDetail();
 
-    await user.click(await screen.findByRole("button", { name: "Editar deck" }));
-    const title = screen.getByLabelText("Título");
+    await user.click(await screen.findByRole("button", { name: "Edit deck" }));
+    const title = screen.getByLabelText("Title");
     await user.clear(title);
-    await user.type(title, "Inglês para APIs");
-    const goal = screen.getByLabelText("Meta diária de revisões");
+    await user.type(title, "English for APIs");
+    const goal = screen.getByLabelText("Daily review goal");
     await user.clear(goal);
     await user.type(goal, "25");
-    await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => {
       expect(updateDeck).toHaveBeenCalledWith(
         "deck-1",
-        expect.objectContaining({ title: "Inglês para APIs", daily_review_goal: 25 }),
+        expect.objectContaining({ title: "English for APIs", daily_review_goal: 25 }),
       );
     });
-    expect(await screen.findByRole("heading", { name: "Inglês para APIs" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "English for APIs" })).toBeInTheDocument();
   });
 
-  test("confirma a exclusão do deck, avisa sobre retenção e volta à lista", async () => {
+  test("confirms deck deletion, warns about retention and returns to the list", async () => {
     const user = userEvent.setup();
     deleteDeck.mockResolvedValue(null);
     renderDetail();
 
-    await user.click(await screen.findByRole("button", { name: "Excluir deck" }));
-    const dialog = screen.getByRole("dialog", { name: "Excluir deck" });
-    expect(dialog).toHaveTextContent("7 dias");
-    await user.click(within(dialog).getByRole("button", { name: "Confirmar exclusão" }));
+    await user.click(await screen.findByRole("button", { name: "Delete deck" }));
+    const dialog = screen.getByRole("dialog", { name: "Delete deck" });
+    expect(dialog).toHaveTextContent("7 days");
+    await user.click(within(dialog).getByRole("button", { name: "Confirm deletion" }));
 
     await waitFor(() => expect(deleteDeck).toHaveBeenCalledWith("deck-1"));
-    expect(await screen.findByText("Você ainda não criou nenhum deck.")).toBeInTheDocument();
+    expect(await screen.findByText("You have not created any decks yet.")).toBeInTheDocument();
   });
 
 });

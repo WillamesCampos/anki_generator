@@ -1,10 +1,10 @@
 """
-Implementação MongoDB do DeckRepository
+MongoDB implementation of DeckRepository
 
-Este módulo implementa a interface IDeckRepository usando MongoDB como
-banco de dados, via pymongo (síncrono). Toda operação de leitura/escrita
-exige `owner_id` e embute esse filtro diretamente na query (ver D1 em
-openspec/changes/sprint-2-decks-cards/design.md).
+Implements the IDeckRepository interface on MongoDB, via pymongo
+(synchronous). Every read/write requires `owner_id` and embeds that filter
+directly in the query (see the "Architecture decisions" section in
+PRD.md).
 """
 
 import uuid
@@ -22,7 +22,7 @@ from apps.decks.infrastructure.schemas import DeckSchema, base_filter, uuid_to_o
 
 
 class DeckRepository(IDeckRepository):
-    """Implementação MongoDB do DeckRepository."""
+    """MongoDB implementation of DeckRepository."""
 
     def __init__(self):
         self._collection_name = "decks"
@@ -125,7 +125,7 @@ class DeckRepository(IDeckRepository):
             raise RepositoryError(f"Failed to update deck: {e}")
 
     def delete(self, deck_id: uuid.UUID, owner_id: str) -> bool:
-        """Soft delete (Sprint 6) — marca `deleted_at`, cascateia pros cards do deck."""
+        """Soft delete — sets `deleted_at` and cascades to the deck's cards."""
         try:
             collection = self._get_collection()
             now = datetime.now(timezone.utc)
@@ -151,7 +151,7 @@ class DeckRepository(IDeckRepository):
             raise RepositoryError(f"Failed to delete deck: {e}")
 
     def unlink_category(self, category_id: uuid.UUID, owner_id: str) -> int:
-        """Zera `category_id` em todo deck que referencia essa categoria (Sprint 6, D6) — chamado por `CategoryRepository.delete()`, não cascateia a exclusão do deck em si."""
+        """Clear `category_id` on every deck referencing this category — called by `CategoryRepository.delete()`; it does not cascade the deletion to the deck itself."""
         try:
             collection = self._get_collection()
             now = datetime.now(timezone.utc)
@@ -204,7 +204,7 @@ class DeckRepository(IDeckRepository):
             raise RepositoryError(f"Failed to check if title exists: {e}")
 
     def purge_soft_deleted(self, older_than: datetime) -> int:
-        """Remove fisicamente decks com `deleted_at` anterior a `older_than` — não escopado por `owner_id` (job de manutenção varre todos os donos)."""
+        """Physically remove decks whose `deleted_at` is older than `older_than` — not scoped by `owner_id` (the maintenance job sweeps every owner)."""
         try:
             collection = self._get_collection()
             result = collection.delete_many(

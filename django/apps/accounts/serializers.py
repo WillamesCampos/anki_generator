@@ -1,26 +1,21 @@
 """
-Serializer de recuperação de senha (PRD.md §7.1) — personaliza o link do
-e-mail enviado pelo dj-rest-auth para apontar para o frontend (SPA). O assunto
-e os corpos texto/HTML são overrides nativos do allauth em
-`django/templates/account/email/password_reset_key_*`; continuam separados do
-serializer para preservar a responsabilidade de cada camada.
+Password-reset serializer — points the link in the dj-rest-auth e-mail at the
+frontend (SPA). Subject and text/HTML bodies are native allauth overrides in
+`django/templates/account/email/password_reset_key_*`, kept separate from the
+serializer so each layer keeps its own responsibility.
 
-Como o `django-allauth` está instalado, `dj-rest-auth` delega o envio pra
-`AllAuthPasswordResetForm` (`dj_rest_auth.forms`), não pro
-`django.contrib.auth.forms.PasswordResetForm` puro — o que muda onde esse
-link é gerado: `AllAuthPasswordResetForm.save()` lê um `url_generator`
-opcional dos kwargs (com um default que faz `reverse("password_reset_confirm")`,
-uma URL Django clássica que não existe aqui) — é esse `url_generator` que
-sobrescrevemos abaixo.
+Because `django-allauth` is installed, `dj-rest-auth` delegates sending to
+`AllAuthPasswordResetForm` (`dj_rest_auth.forms`), not to the plain
+`django.contrib.auth.forms.PasswordResetForm`. That changes where the link is
+built: `AllAuthPasswordResetForm.save()` reads an optional `url_generator`
+kwarg (whose default calls `reverse("password_reset_confirm")`, a classic
+Django URL that does not exist here). We override that `url_generator`.
 
-O token (`token` no link) é assinado (HMAC), não criptografado — uma
-distinção real: dá pra verificar que ninguém adulterou o valor sem uma
-chave secreta, mas o conteúdo (pk do usuário + hash da senha atual +
-timestamp) não fica oculto, só íntegro. Gerado por
-`allauth.account.forms.default_token_generator`
-(`EmailAwarePasswordResetTokenGenerator`, subclasse do
-`PasswordResetTokenGenerator` do Django) — invalida sozinho quando a senha
-muda (o hash usado na assinatura muda) ou quando o e-mail do usuário muda.
+The `token` in the link is signed (HMAC), not encrypted: tampering is
+detectable without the secret key, but the content (user pk + current
+password hash + timestamp) is not hidden. It is produced by
+`allauth.account.forms.default_token_generator` and invalidates itself when
+the password or the user's e-mail changes.
 """
 
 from allauth.account.utils import user_pk_to_url_str
@@ -32,7 +27,7 @@ from dj_rest_auth.serializers import PasswordResetSerializer
 def frontend_password_reset_url_generator(request, user, temp_key):
     uid = user_pk_to_url_str(user)
     query = urlencode({"uid": uid, "token": temp_key})
-    return f"{settings.FRONTEND_URL}/redefinir-senha?{query}"
+    return f"{settings.FRONTEND_URL}/reset-password?{query}"
 
 
 class CustomPasswordResetSerializer(PasswordResetSerializer):
